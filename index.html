@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>刷屏小游戏</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    color: #fff;
+    background: #000;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #feed {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+  #feed::-webkit-scrollbar { display: none; }
+
+  .screen {
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    padding: max(env(safe-area-inset-top), 24px) 20px max(env(safe-area-inset-bottom), 24px);
+    overflow: hidden;
+  }
+
+  .screen-1 { background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
+  .screen-2 { background: linear-gradient(160deg, #042f2e 0%, #0f766e 50%, #14b8a6 100%); }
+  .screen-3 { background: linear-gradient(160deg, #18181b 0%, #4c1d95 50%, #a855f7 100%); }
+  .screen-4 { background: linear-gradient(160deg, #1c1917 0%, #9a3412 50%, #f97316 100%); }
+  .screen-5 { background: linear-gradient(160deg, #0c0a09 0%, #831843 50%, #ec4899 100%); }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .header .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    align-self: flex-start;
+    padding: 6px 12px;
+    background: rgba(255,255,255,0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px;
+    font-size: 12px; letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    margin: 4px 0 0;
+    font-size: clamp(28px, 7vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-shadow: 0 2px 16px rgba(0,0,0,0.25);
+  }
+  .header p {
+    margin: 0;
+    font-size: 14px;
+    opacity: 0.85;
+    line-height: 1.5;
+  }
+
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 0;
+  }
+
+  .footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .scroll-hint {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 12px;
+    opacity: 0.7;
+    animation: bob 1.6s ease-in-out infinite;
+  }
+  .scroll-hint .arrow { font-size: 18px; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); opacity: 0.55; }
+    50% { transform: translateY(-6px); opacity: 0.9; }
+  }
+
+  .btn {
+    -webkit-appearance: none; appearance: none;
+    border: 0;
+    padding: 14px 28px;
+    background: rgba(255,255,255,0.95);
+    color: #111;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.ghost {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* === Game 1: Reaction === */
+  .reaction-pad {
+    width: min(86vw, 420px);
+    aspect-ratio: 1;
+    border-radius: 32px;
+    background: rgba(255,255,255,0.08);
+    border: 2px dashed rgba(255,255,255,0.35);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    text-align: center;
+    padding: 24px;
+  }
+  .reaction-pad.waiting { background: rgba(239, 68, 68, 0.85); border-color: transparent; }
+  .reaction-pad.go { background: rgba(34, 197, 94, 0.95); border-color: transparent; }
+  .reaction-pad.result { background: rgba(255,255,255,0.95); color: #111; border-color: transparent; }
+  .reaction-pad .big { font-size: 28px; font-weight: 800; }
+  .reaction-pad .small { font-size: 14px; opacity: 0.85; }
+  .reaction-pad .ms { font-size: 56px; font-weight: 900; letter-spacing: -0.02em; }
+
+  /* === Game 2: Bubble === */
+  .bubble-arena {
+    position: relative;
+    width: min(92vw, 480px);
+    height: min(60vh, 520px);
+    border-radius: 28px;
+    background: rgba(0,0,0,0.18);
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), rgba(45, 212, 191, 0.85));
+    box-shadow: 0 4px 18px rgba(0,0,0,0.25), inset 0 0 12px rgba(255,255,255,0.4);
+    transform: translate(-50%, -50%) scale(0);
+    animation: bubble-in 0.18s ease-out forwards;
+    cursor: pointer;
+  }
+  .bubble.popped {
+    animation: bubble-pop 0.25s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes bubble-in {
+    from { transform: translate(-50%, -50%) scale(0); }
+    to { transform: translate(-50%, -50%) scale(1); }
+  }
+  @keyframes bubble-pop {
+    to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+  }
+  .bubble-hud {
+    display: flex; gap: 24px;
+    margin-bottom: 14px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .bubble-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* === Game 3: Spot Different === */
+  .spot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: min(82vw, 360px);
+    aspect-ratio: 1;
+    margin-bottom: 14px;
+  }
+  .spot-cell {
+    border-radius: 16px;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .spot-cell:active { transform: scale(0.94); }
+  .spot-hud {
+    display: flex; gap: 24px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .spot-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+  .spot-flash { animation: flash-bad 0.4s ease; }
+  @keyframes flash-bad {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+
+  /* === Game 4: Number Order === */
+  .num-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    width: min(82vw, 360px);
+    margin-bottom: 14px;
+  }
+  .num-cell {
+    aspect-ratio: 1;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.95);
+    color: #1c1917;
+    font-size: clamp(24px, 7vw, 32px);
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.22);
+    transition: transform 0.08s ease, opacity 0.2s ease, background 0.2s ease;
+  }
+  .num-cell:active { transform: scale(0.94); }
+  .num-cell.done { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.4); }
+  .num-cell.bad { background: #ef4444 !important; color: #fff; }
+  .num-hud {
+    display: flex; gap: 24px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .num-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* === Game 5: Color Trap === */
+  .trap-word {
+    font-size: clamp(60px, 18vw, 120px);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    margin-bottom: 28px;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    transition: opacity 0.15s ease;
+  }
+  .trap-buttons {
+    display: flex;
+    gap: 24px;
+  }
+  .trap-btn {
+    width: 92px; height: 92px;
+    border-radius: 50%;
+    border: 0;
+    font-size: 40px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    transition: transform 0.08s ease;
+  }
+  .trap-btn:active { transform: scale(0.92); }
+  .trap-btn.yes { background: #22c55e; color: #fff; }
+  .trap-btn.no { background: #ef4444; color: #fff; }
+  .trap-hud {
+    display: flex; gap: 24px;
+    margin-bottom: 18px;
+    font-weight: 700;
+    font-size: 18px;
+  }
+  .trap-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+  .trap-flash { animation: flash-bg 0.3s ease; }
+  @keyframes flash-bg {
+    0% { background-color: rgba(239,68,68,0.4); }
+    100% { background-color: transparent; }
+  }
+
+  /* === Cover screen === */
+  .cover {
+    background: linear-gradient(160deg, #18181b 0%, #1e293b 50%, #0ea5e9 100%);
+  }
+  .cover .stage { gap: 18px; text-align: center; padding: 0 16px; }
+  .cover .logo {
+    font-size: clamp(56px, 14vw, 88px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    background: linear-gradient(180deg, #fff 0%, #94a3b8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .cover .tag { font-size: 16px; opacity: 0.85; max-width: 320px; line-height: 1.55; }
+  .cover .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 360px; }
+  .cover .chip {
+    padding: 6px 12px; font-size: 12px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 999px;
+  }
+
+  /* End screen */
+  .end {
+    background: linear-gradient(160deg, #0f172a 0%, #312e81 100%);
+  }
+  .end .stage { gap: 16px; text-align: center; }
+  .end h2 {
+    font-size: clamp(32px, 8vw, 48px);
+    margin: 0;
+  }
+  .end p { opacity: 0.85; max-width: 320px; }
+</style>
+</head>
+<body>
+
+<div id="feed">
+
+  <!-- Cover -->
+  <section class="screen cover" data-game="cover">
+    <div class="header"></div>
+    <div class="stage">
+      <div class="logo">刷屏小游戏</div>
+      <div class="tag">向上滑动开始 · 每一屏都是一个无脑爽游</div>
+      <div class="chips">
+        <span class="chip">⚡ 反应</span>
+        <span class="chip">🫧 戳泡</span>
+        <span class="chip">🎯 找不同</span>
+        <span class="chip">🔢 接龙</span>
+        <span class="chip">🌈 颜色</span>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>向上滑动</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- Game 1: Reaction -->
+  <section class="screen screen-1" data-game="reaction">
+    <div class="header">
+      <span class="badge">⚡ 01 / Reaction</span>
+      <h1>闪电反应</h1>
+      <p>等屏幕变绿，立刻点击。提前点算犯规。</p>
+    </div>
+    <div class="stage">
+      <div class="reaction-pad" id="reactionPad">
+        <div class="big">点这里开始</div>
+        <div class="small">屏幕变绿就立刻点</div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- Game 2: Bubble Pop -->
+  <section class="screen screen-2" data-game="bubble">
+    <div class="header">
+      <span class="badge">🫧 02 / Tap</span>
+      <h1>疯狂戳泡</h1>
+      <p>15 秒内戳爆尽量多的泡泡，越后面出得越快。</p>
+    </div>
+    <div class="stage">
+      <div class="bubble-hud">
+        <div><span class="label">分数</span><span id="bubbleScore">0</span></div>
+        <div><span class="label">剩余</span><span id="bubbleTime">15</span>s</div>
+      </div>
+      <div class="bubble-arena" id="bubbleArena">
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;">
+          <div style="font-size:18px; font-weight:700; opacity:0.8;">点下方按钮开始</div>
+          <button class="btn" id="bubbleStart" style="pointer-events:auto;">开始 ▶</button>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- Game 3: Spot Different -->
+  <section class="screen screen-3" data-game="spot">
+    <div class="header">
+      <span class="badge">🎯 03 / Spot</span>
+      <h1>找不同</h1>
+      <p>9 个里有 1 个颜色稍有不同，越往后越难。</p>
+    </div>
+    <div class="stage">
+      <div class="spot-hud">
+        <div><span class="label">关卡</span><span id="spotLevel">1</span></div>
+        <div><span class="label">最高</span><span id="spotBest">0</span></div>
+      </div>
+      <div class="spot-grid" id="spotGrid"></div>
+      <button class="btn ghost" id="spotReset">重新开始</button>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- Game 4: Number Order -->
+  <section class="screen screen-4" data-game="number">
+    <div class="header">
+      <span class="badge">🔢 04 / Order</span>
+      <h1>数字接龙</h1>
+      <p>从 1 按顺序点到 12，看你多快。</p>
+    </div>
+    <div class="stage">
+      <div class="num-hud">
+        <div><span class="label">下一个</span><span id="numNext">1</span></div>
+        <div><span class="label">用时</span><span id="numTime">0.00</span>s</div>
+        <div><span class="label">最快</span><span id="numBest">--</span></div>
+      </div>
+      <div class="num-grid" id="numGrid"></div>
+      <button class="btn ghost" id="numReset">重开</button>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- Game 5: Color Trap -->
+  <section class="screen screen-5" data-game="trap">
+    <div class="header">
+      <span class="badge">🌈 05 / Trap</span>
+      <h1>颜色陷阱</h1>
+      <p>文字含义和它的颜色一致就 ✓，不一致就 ✗。30 秒挑战。</p>
+    </div>
+    <div class="stage">
+      <div class="trap-hud">
+        <div><span class="label">分数</span><span id="trapScore">0</span></div>
+        <div><span class="label">剩余</span><span id="trapTime">30</span>s</div>
+      </div>
+      <div class="trap-word" id="trapWord">开始</div>
+      <div class="trap-buttons">
+        <button class="trap-btn no" id="trapNo">✗</button>
+        <button class="trap-btn yes" id="trapYes">✓</button>
+      </div>
+      <div style="margin-top:18px;"><button class="btn" id="trapStart">开始 ▶</button></div>
+    </div>
+    <div class="footer">
+      <div class="scroll-hint"><span>到底了</span><span class="arrow">↑</span></div>
+    </div>
+  </section>
+
+  <!-- End -->
+  <section class="screen end" data-game="end">
+    <div class="header"></div>
+    <div class="stage">
+      <h2>🎉 都玩完啦</h2>
+      <p>向下滑动可以回去任意一个游戏，或者点下面的按钮回封面。</p>
+      <button class="btn" id="goTop">回到封面</button>
+    </div>
+    <div class="footer"></div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const feed = document.getElementById('feed');
+  const screens = [...feed.querySelectorAll('.screen')];
+
+  // === Navigation: arrow keys + wheel debounce ===
+  const screenAt = (i) => screens[Math.max(0, Math.min(screens.length - 1, i))];
+  const currentIndex = () => {
+    const top = feed.scrollTop;
+    const h = feed.clientHeight;
+    return Math.round(top / h);
+  };
+  const goTo = (i) => screenAt(i).scrollIntoView({ behavior: 'smooth' });
+
+  let wheelLock = 0;
+  feed.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 8) return;
+    const now = Date.now();
+    if (now < wheelLock) { e.preventDefault(); return; }
+    wheelLock = now + 600;
+    e.preventDefault();
+    goTo(currentIndex() + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: false });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goTo(currentIndex() + 1); }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(currentIndex() - 1); }
+  });
+
+  document.getElementById('goTop').addEventListener('click', () => goTo(0));
+
+  // === Pause/resume games on visibility ===
+  const intersectObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const game = entry.target.dataset.game;
+      if (entry.intersectionRatio > 0.6) {
+        active[game] && active[game].onShow && active[game].onShow();
+      } else {
+        active[game] && active[game].onHide && active[game].onHide();
+      }
+    });
+  }, { root: feed, threshold: [0, 0.6, 1] });
+  screens.forEach(s => intersectObserver.observe(s));
+
+  const active = {};
+
+  // ============================================================
+  // Game 1: Reaction Time
+  // ============================================================
+  (() => {
+    const pad = document.getElementById('reactionPad');
+    let state = 'idle'; // idle | waiting | go | result
+    let waitTimer = null;
+    let startTs = 0;
+    let best = +localStorage.getItem('mg_reaction_best') || 0;
+
+    const setIdle = () => {
+      state = 'idle';
+      pad.className = 'reaction-pad';
+      pad.innerHTML = `<div class="big">点这里开始</div><div class="small">屏幕变绿就立刻点 ${best ? '· 最佳 ' + best + 'ms' : ''}</div>`;
+    };
+    const setWaiting = () => {
+      state = 'waiting';
+      pad.className = 'reaction-pad waiting';
+      pad.innerHTML = `<div class="big">等绿色…</div><div class="small">不要抢跑</div>`;
+      const delay = 900 + Math.random() * 2400;
+      waitTimer = setTimeout(() => {
+        if (state !== 'waiting') return;
+        state = 'go';
+        pad.className = 'reaction-pad go';
+        pad.innerHTML = `<div class="big">点！</div>`;
+        startTs = performance.now();
+      }, delay);
+    };
+    const setResult = (ms, foul) => {
+      state = 'result';
+      clearTimeout(waitTimer); waitTimer = null;
+      pad.className = 'reaction-pad result';
+      if (foul) {
+        pad.innerHTML = `<div class="big" style="color:#ef4444">抢跑了！</div><div class="small">点击再来一次</div>`;
+      } else {
+        if (!best || ms < best) { best = ms; localStorage.setItem('mg_reaction_best', best); }
+        pad.innerHTML = `<div class="ms">${ms}<span style="font-size:20px; opacity:0.6;"> ms</span></div><div class="small">最佳 ${best} ms · 点击再来</div>`;
+      }
+    };
+
+    pad.addEventListener('click', () => {
+      if (state === 'idle' || state === 'result') return setWaiting();
+      if (state === 'waiting') return setResult(0, true);
+      if (state === 'go') {
+        const ms = Math.round(performance.now() - startTs);
+        return setResult(ms, false);
+      }
+    });
+
+    setIdle();
+    active.reaction = {
+      onHide: () => { clearTimeout(waitTimer); waitTimer = null; setIdle(); }
+    };
+  })();
+
+  // ============================================================
+  // Game 2: Bubble Pop
+  // ============================================================
+  (() => {
+    const arena = document.getElementById('bubbleArena');
+    const scoreEl = document.getElementById('bubbleScore');
+    const timeEl = document.getElementById('bubbleTime');
+    const startBtn = document.getElementById('bubbleStart');
+    let running = false;
+    let score = 0, timeLeft = 15;
+    let spawnTimer = null, tickTimer = null;
+
+    const reset = (showStart = true) => {
+      running = false;
+      clearInterval(spawnTimer); clearInterval(tickTimer);
+      spawnTimer = tickTimer = null;
+      score = 0; timeLeft = 15;
+      scoreEl.textContent = '0'; timeEl.textContent = '15';
+      arena.innerHTML = '';
+      if (showStart) {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;';
+        overlay.innerHTML = `<div style="font-size:18px; font-weight:700; opacity:0.8;">${score === 0 ? '点下方按钮开始' : '本局得分 ' + score}</div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn'; btn.style.pointerEvents = 'auto';
+        btn.textContent = '开始 ▶';
+        btn.addEventListener('click', start);
+        overlay.appendChild(btn);
+        arena.appendChild(overlay);
+      }
+    };
+
+    const showEnd = (final) => {
+      running = false;
+      clearInterval(spawnTimer); clearInterval(tickTimer);
+      arena.innerHTML = '';
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;';
+      overlay.innerHTML = `<div style="font-size:36px; font-weight:900;">${final}</div><div style="opacity:0.8;">分</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'btn'; btn.style.pointerEvents = 'auto';
+      btn.textContent = '再来一局';
+      btn.addEventListener('click', start);
+      overlay.appendChild(btn);
+      arena.appendChild(overlay);
+    };
+
+    const spawn = () => {
+      const size = 50 + Math.random() * 36;
+      const padPx = size / 2 + 8;
+      const x = padPx + Math.random() * (arena.clientWidth - padPx * 2);
+      const y = padPx + Math.random() * (arena.clientHeight - padPx * 2);
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      const hue = 150 + Math.random() * 80;
+      b.style.cssText = `width:${size}px; height:${size}px; left:${x}px; top:${y}px; background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), hsl(${hue} 80% 55% / 0.9));`;
+      const lifespan = 1100 + Math.random() * 900;
+      const removeTimer = setTimeout(() => b.remove(), lifespan);
+      b.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (b.classList.contains('popped')) return;
+        b.classList.add('popped');
+        clearTimeout(removeTimer);
+        score += 1; scoreEl.textContent = score;
+        setTimeout(() => b.remove(), 240);
+      });
+      arena.appendChild(b);
+    };
+
+    const start = () => {
+      reset(false);
+      running = true;
+      score = 0; timeLeft = 15;
+      scoreEl.textContent = '0'; timeEl.textContent = '15';
+      let interval = 700;
+      const doSpawn = () => {
+        if (!running) return;
+        spawn();
+        interval = Math.max(220, interval * 0.95);
+        spawnTimer = setTimeout(doSpawn, interval);
+      };
+      doSpawn();
+      tickTimer = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          showEnd(score);
+        }
+      }, 1000);
+    };
+
+    startBtn.addEventListener('click', start);
+    active.bubble = {
+      onHide: () => reset(true)
+    };
+  })();
+
+  // ============================================================
+  // Game 3: Spot Different
+  // ============================================================
+  (() => {
+    const grid = document.getElementById('spotGrid');
+    const levelEl = document.getElementById('spotLevel');
+    const bestEl = document.getElementById('spotBest');
+    const resetBtn = document.getElementById('spotReset');
+    let level = 1;
+    let best = +localStorage.getItem('mg_spot_best') || 0;
+    bestEl.textContent = best;
+
+    const palette = [
+      [340, 80, 60], [200, 80, 60], [120, 70, 55],
+      [40, 90, 60], [280, 70, 60], [20, 85, 60]
+    ];
+
+    const render = () => {
+      levelEl.textContent = level;
+      grid.innerHTML = '';
+      const base = palette[Math.floor(Math.random() * palette.length)];
+      // diff shrinks with level
+      const diff = Math.max(4, 26 - level * 1.4);
+      const oddIdx = Math.floor(Math.random() * 9);
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'spot-cell';
+        const isOdd = i === oddIdx;
+        const l = base[2] + (isOdd ? diff * (Math.random() < 0.5 ? -1 : 1) : 0);
+        cell.style.background = `hsl(${base[0]} ${base[1]}% ${l}%)`;
+        cell.addEventListener('click', () => {
+          if (isOdd) {
+            level += 1;
+            if (level - 1 > best) { best = level - 1; localStorage.setItem('mg_spot_best', best); bestEl.textContent = best; }
+            render();
+          } else {
+            cell.classList.add('spot-flash');
+            setTimeout(() => cell.classList.remove('spot-flash'), 400);
+            level = 1;
+            setTimeout(render, 400);
+          }
+        });
+        grid.appendChild(cell);
+      }
+    };
+    resetBtn.addEventListener('click', () => { level = 1; render(); });
+    render();
+    active.spot = {};
+  })();
+
+  // ============================================================
+  // Game 4: Number Order
+  // ============================================================
+  (() => {
+    const grid = document.getElementById('numGrid');
+    const nextEl = document.getElementById('numNext');
+    const timeEl = document.getElementById('numTime');
+    const bestEl = document.getElementById('numBest');
+    const resetBtn = document.getElementById('numReset');
+    const N = 12;
+    let next = 1;
+    let startTs = 0;
+    let timer = null;
+    let best = +localStorage.getItem('mg_num_best') || 0;
+    if (best) bestEl.textContent = best.toFixed(2);
+
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    const tick = () => {
+      const elapsed = (performance.now() - startTs) / 1000;
+      timeEl.textContent = elapsed.toFixed(2);
+    };
+
+    const render = () => {
+      next = 1; startTs = 0;
+      clearInterval(timer); timer = null;
+      timeEl.textContent = '0.00';
+      nextEl.textContent = '1';
+      grid.innerHTML = '';
+      const nums = shuffle([...Array(N).keys()].map(i => i + 1));
+      nums.forEach(n => {
+        const cell = document.createElement('div');
+        cell.className = 'num-cell';
+        cell.textContent = n;
+        cell.dataset.n = n;
+        cell.addEventListener('click', () => {
+          if (cell.classList.contains('done')) return;
+          if (+cell.dataset.n !== next) {
+            cell.classList.add('bad');
+            setTimeout(() => cell.classList.remove('bad'), 260);
+            return;
+          }
+          if (next === 1) {
+            startTs = performance.now();
+            timer = setInterval(tick, 50);
+          }
+          cell.classList.add('done');
+          next += 1;
+          nextEl.textContent = Math.min(next, N);
+          if (next > N) {
+            clearInterval(timer); timer = null;
+            const elapsed = (performance.now() - startTs) / 1000;
+            timeEl.textContent = elapsed.toFixed(2);
+            if (!best || elapsed < best) {
+              best = elapsed;
+              localStorage.setItem('mg_num_best', best);
+              bestEl.textContent = best.toFixed(2);
+            }
+            nextEl.innerHTML = '✓';
+          }
+        });
+        grid.appendChild(cell);
+      });
+    };
+
+    resetBtn.addEventListener('click', render);
+    render();
+    active.number = {
+      onHide: () => { clearInterval(timer); timer = null; }
+    };
+  })();
+
+  // ============================================================
+  // Game 5: Color Trap (Stroop)
+  // ============================================================
+  (() => {
+    const wordEl = document.getElementById('trapWord');
+    const yesBtn = document.getElementById('trapYes');
+    const noBtn = document.getElementById('trapNo');
+    const startBtn = document.getElementById('trapStart');
+    const scoreEl = document.getElementById('trapScore');
+    const timeEl = document.getElementById('trapTime');
+    const screen = document.querySelector('.screen-5');
+    const colors = [
+      { name: '红', hex: '#ef4444' },
+      { name: '蓝', hex: '#3b82f6' },
+      { name: '绿', hex: '#22c55e' },
+      { name: '黄', hex: '#eab308' },
+      { name: '紫', hex: '#a855f7' }
+    ];
+    let running = false;
+    let score = 0, timeLeft = 30;
+    let currentMatch = false;
+    let timer = null;
+
+    const next = () => {
+      const w = colors[Math.floor(Math.random() * colors.length)];
+      const c = colors[Math.floor(Math.random() * colors.length)];
+      currentMatch = w.name === c.name;
+      // bias: ~40% match, ~60% mismatch for variety
+      if (Math.random() < 0.4 && !currentMatch) {
+        wordEl.textContent = w.name;
+        wordEl.style.color = w.hex;
+        currentMatch = true;
+      } else {
+        wordEl.textContent = w.name;
+        wordEl.style.color = c.hex;
+        currentMatch = w.name === c.name;
+      }
+    };
+
+    const answer = (yes) => {
+      if (!running) return;
+      if (yes === currentMatch) {
+        score += 1;
+        scoreEl.textContent = score;
+        next();
+      } else {
+        score = Math.max(0, score - 1);
+        scoreEl.textContent = score;
+        screen.classList.add('trap-flash');
+        setTimeout(() => screen.classList.remove('trap-flash'), 300);
+        next();
+      }
+    };
+
+    const start = () => {
+      stop();
+      running = true;
+      score = 0; timeLeft = 30;
+      scoreEl.textContent = '0'; timeEl.textContent = '30';
+      startBtn.textContent = '进行中…';
+      startBtn.disabled = true;
+      next();
+      timer = setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          running = false;
+          clearInterval(timer); timer = null;
+          wordEl.textContent = `${score} 分`;
+          wordEl.style.color = '#fff';
+          startBtn.textContent = '再来一局 ▶';
+          startBtn.disabled = false;
+        }
+      }, 1000);
+    };
+
+    const stop = () => {
+      running = false;
+      clearInterval(timer); timer = null;
+      startBtn.textContent = '开始 ▶';
+      startBtn.disabled = false;
+      wordEl.textContent = '开始';
+      wordEl.style.color = '#fff';
+      score = 0; timeLeft = 30;
+      scoreEl.textContent = '0'; timeEl.textContent = '30';
+    };
+
+    startBtn.addEventListener('click', start);
+    yesBtn.addEventListener('click', () => answer(true));
+    noBtn.addEventListener('click', () => answer(false));
+    active.trap = { onHide: stop };
+  })();
+
+})();
+</script>
+</body>
+</html>
