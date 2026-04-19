@@ -16,7 +16,7 @@
     -webkit-tap-highlight-color: transparent;
     user-select: none;
     -webkit-user-select: none;
-    touch-action: none;
+    overscroll-behavior: none;
   }
 
   #feed {
@@ -25,6 +25,7 @@
     overflow-y: scroll;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
+    overscroll-behavior: contain;
   }
   #feed::-webkit-scrollbar { display: none; }
 
@@ -37,47 +38,33 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    align-items: stretch;
-    padding: max(env(safe-area-inset-top), 24px) 20px max(env(safe-area-inset-bottom), 24px);
+    padding: max(env(safe-area-inset-top), 22px) 18px max(env(safe-area-inset-bottom), 22px);
     overflow: hidden;
   }
 
-  .screen-1 { background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); }
-  .screen-2 { background: linear-gradient(160deg, #042f2e 0%, #0f766e 50%, #14b8a6 100%); }
-  .screen-3 { background: linear-gradient(160deg, #18181b 0%, #4c1d95 50%, #a855f7 100%); }
-  .screen-4 { background: linear-gradient(160deg, #1c1917 0%, #9a3412 50%, #f97316 100%); }
-  .screen-5 { background: linear-gradient(160deg, #0c0a09 0%, #831843 50%, #ec4899 100%); }
-
-  .header {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    pointer-events: none;
-    z-index: 5;
-  }
+  .header { display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
   .header .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    align-self: flex-start;
-    padding: 6px 12px;
-    background: rgba(255,255,255,0.14);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    display: inline-flex; align-self: flex-start;
+    padding: 5px 11px;
+    background: rgba(255,255,255,0.16);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     border-radius: 999px;
-    font-size: 12px; letter-spacing: 0.05em;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
     text-transform: uppercase;
   }
   .header h1 {
     margin: 4px 0 0;
-    font-size: clamp(28px, 7vw, 40px);
+    font-size: clamp(26px, 6.5vw, 36px);
     font-weight: 800;
     letter-spacing: -0.01em;
-    text-shadow: 0 2px 16px rgba(0,0,0,0.25);
+    text-shadow: 0 2px 14px rgba(0,0,0,0.28);
   }
   .header p {
     margin: 0;
-    font-size: 14px;
+    font-size: 13.5px;
     opacity: 0.85;
     line-height: 1.5;
+    max-width: 560px;
   }
 
   .stage {
@@ -88,803 +75,1330 @@
     justify-content: center;
     position: relative;
     min-height: 0;
+    gap: 14px;
+    width: 100%;
   }
 
-  .footer {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    pointer-events: none;
-    z-index: 5;
-  }
+  .footer { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
   .scroll-hint {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 12px;
-    opacity: 0.7;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    font-size: 11.5px; opacity: 0.65;
     animation: bob 1.6s ease-in-out infinite;
   }
-  .scroll-hint .arrow { font-size: 18px; }
+  .scroll-hint .arrow { font-size: 16px; }
   @keyframes bob {
-    0%, 100% { transform: translateY(0); opacity: 0.55; }
-    50% { transform: translateY(-6px); opacity: 0.9; }
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(-5px); opacity: 0.9; }
   }
 
   .btn {
     -webkit-appearance: none; appearance: none;
     border: 0;
-    padding: 14px 28px;
+    padding: 12px 24px;
     background: rgba(255,255,255,0.95);
     color: #111;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     border-radius: 999px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
     cursor: pointer;
     transition: transform 0.08s ease;
+    font-family: inherit;
   }
-  .btn:active { transform: scale(0.96); }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
   .btn.ghost {
-    background: rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.14);
     color: #fff;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
 
-  /* === Game 1: Reaction === */
-  .reaction-pad {
-    width: min(86vw, 420px);
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 18px; justify-content: center;
+    font-weight: 700; font-size: 17px;
+  }
+  .hud .stat .label { display: block; opacity: 0.7; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  .hud .stat .val { font-variant-numeric: tabular-nums; }
+
+  .pad {
+    width: min(82vw, 380px);
     aspect-ratio: 1;
-    border-radius: 32px;
-    background: rgba(255,255,255,0.08);
-    border: 2px dashed rgba(255,255,255,0.35);
+    border-radius: 28px;
+    background: rgba(255,255,255,0.10);
+    border: 2px dashed rgba(255,255,255,0.32);
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    gap: 12px;
+    gap: 10px;
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
     text-align: center;
-    padding: 24px;
+    padding: 22px;
   }
-  .reaction-pad.waiting { background: rgba(239, 68, 68, 0.85); border-color: transparent; }
-  .reaction-pad.go { background: rgba(34, 197, 94, 0.95); border-color: transparent; }
-  .reaction-pad.result { background: rgba(255,255,255,0.95); color: #111; border-color: transparent; }
-  .reaction-pad .big { font-size: 28px; font-weight: 800; }
-  .reaction-pad .small { font-size: 14px; opacity: 0.85; }
-  .reaction-pad .ms { font-size: 56px; font-weight: 900; letter-spacing: -0.02em; }
+  .pad .big { font-size: 26px; font-weight: 800; }
+  .pad .small { font-size: 13px; opacity: 0.85; }
+  .pad .ms { font-size: 52px; font-weight: 900; letter-spacing: -0.02em; }
+  .pad.red { background: rgba(239, 68, 68, 0.85); border-color: transparent; }
+  .pad.green { background: rgba(34, 197, 94, 0.95); border-color: transparent; color: #fff; }
+  .pad.yellow { background: rgba(234, 179, 8, 0.95); border-color: transparent; color: #111; }
+  .pad.white { background: rgba(255,255,255,0.95); color: #111; border-color: transparent; }
 
-  /* === Game 2: Bubble === */
-  .bubble-arena {
+  .arena {
     position: relative;
-    width: min(92vw, 480px);
-    height: min(60vh, 520px);
-    border-radius: 28px;
+    width: min(92vw, 460px);
+    height: min(58vh, 480px);
+    border-radius: 24px;
     background: rgba(0,0,0,0.18);
     overflow: hidden;
     border: 1px solid rgba(255,255,255,0.16);
   }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(80vw, 340px); }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(82vw, 360px); }
+  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: min(84vw, 380px); }
+
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    transition: transform 0.08s ease, opacity 0.2s ease, background 0.2s ease;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    background: rgba(255,255,255,0.95); color: #111;
+  }
+  .cell:active { transform: scale(0.94); }
+  .cell.muted { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.4); }
+  .cell.bad { background: #ef4444 !important; color: #fff; animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
   .bubble {
     position: absolute;
     border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), rgba(45, 212, 191, 0.85));
-    box-shadow: 0 4px 18px rgba(0,0,0,0.25), inset 0 0 12px rgba(255,255,255,0.4);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25), inset 0 0 12px rgba(255,255,255,0.4);
     transform: translate(-50%, -50%) scale(0);
-    animation: bubble-in 0.18s ease-out forwards;
+    animation: pop-in 0.18s ease-out forwards;
     cursor: pointer;
   }
-  .bubble.popped {
-    animation: bubble-pop 0.25s ease-out forwards;
-    pointer-events: none;
-  }
-  @keyframes bubble-in {
-    from { transform: translate(-50%, -50%) scale(0); }
-    to { transform: translate(-50%, -50%) scale(1); }
-  }
-  @keyframes bubble-pop {
-    to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
-  }
-  .bubble-hud {
-    display: flex; gap: 24px;
-    margin-bottom: 14px;
-    font-weight: 700;
-    font-size: 18px;
-  }
-  .bubble-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
+  .bubble.popped { animation: pop-out 0.25s ease-out forwards; pointer-events: none; }
+  @keyframes pop-in { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+  @keyframes pop-out { to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } }
 
-  /* === Game 3: Spot Different === */
-  .spot-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    width: min(82vw, 360px);
-    aspect-ratio: 1;
-    margin-bottom: 14px;
-  }
-  .spot-cell {
-    border-radius: 16px;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-  }
-  .spot-cell:active { transform: scale(0.94); }
-  .spot-hud {
-    display: flex; gap: 24px;
-    font-weight: 700;
-    font-size: 18px;
-  }
-  .spot-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
-  .spot-flash { animation: flash-bad 0.4s ease; }
-  @keyframes flash-bad {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-8px); }
-    75% { transform: translateX(8px); }
-  }
-
-  /* === Game 4: Number Order === */
-  .num-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    width: min(82vw, 360px);
-    margin-bottom: 14px;
-  }
-  .num-cell {
-    aspect-ratio: 1;
-    border-radius: 16px;
-    background: rgba(255,255,255,0.95);
-    color: #1c1917;
-    font-size: clamp(24px, 7vw, 32px);
-    font-weight: 800;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.22);
-    transition: transform 0.08s ease, opacity 0.2s ease, background 0.2s ease;
-  }
-  .num-cell:active { transform: scale(0.94); }
-  .num-cell.done { background: rgba(255,255,255,0.18); color: rgba(255,255,255,0.4); }
-  .num-cell.bad { background: #ef4444 !important; color: #fff; }
-  .num-hud {
-    display: flex; gap: 24px;
-    font-weight: 700;
-    font-size: 18px;
-  }
-  .num-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
-
-  /* === Game 5: Color Trap === */
-  .trap-word {
-    font-size: clamp(60px, 18vw, 120px);
+  .word {
+    font-size: clamp(56px, 16vw, 110px);
     font-weight: 900;
     letter-spacing: 0.08em;
-    margin-bottom: 28px;
-    text-shadow: 0 4px 24px rgba(0,0,0,0.3);
-    transition: opacity 0.15s ease;
+    text-shadow: 0 4px 22px rgba(0,0,0,0.3);
+    line-height: 1;
   }
-  .trap-buttons {
-    display: flex;
-    gap: 24px;
-  }
-  .trap-btn {
-    width: 92px; height: 92px;
+  .yn-row { display: flex; gap: 22px; }
+  .yn {
+    width: 84px; height: 84px;
     border-radius: 50%;
     border: 0;
-    font-size: 40px;
+    font-size: 36px;
     font-weight: 900;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.3);
     transition: transform 0.08s ease;
+    color: #fff;
+    font-family: inherit;
   }
-  .trap-btn:active { transform: scale(0.92); }
-  .trap-btn.yes { background: #22c55e; color: #fff; }
-  .trap-btn.no { background: #ef4444; color: #fff; }
-  .trap-hud {
-    display: flex; gap: 24px;
-    margin-bottom: 18px;
-    font-weight: 700;
-    font-size: 18px;
-  }
-  .trap-hud .label { opacity: 0.7; font-size: 12px; font-weight: 500; display: block; text-transform: uppercase; letter-spacing: 0.05em; }
-  .trap-flash { animation: flash-bg 0.3s ease; }
-  @keyframes flash-bg {
-    0% { background-color: rgba(239,68,68,0.4); }
+  .yn:active { transform: scale(0.92); }
+  .yn.yes { background: #22c55e; }
+  .yn.no { background: #ef4444; }
+
+  .flash-bad { animation: flashbg 0.32s ease; }
+  @keyframes flashbg {
+    0% { background-color: rgba(239,68,68,0.35); }
     100% { background-color: transparent; }
   }
 
-  /* === Cover screen === */
-  .cover {
-    background: linear-gradient(160deg, #18181b 0%, #1e293b 50%, #0ea5e9 100%);
+  .end .stage { gap: 16px; text-align: center; }
+  .end h2 { font-size: clamp(30px, 7vw, 44px); margin: 0; }
+  .end p { opacity: 0.85; max-width: 320px; margin: 0; }
+
+  .arrow-pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    width: min(70vw, 280px); aspect-ratio: 1;
+    gap: 8px;
   }
-  .cover .stage { gap: 18px; text-align: center; padding: 0 16px; }
-  .cover .logo {
-    font-size: clamp(56px, 14vw, 88px);
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    background: linear-gradient(180deg, #fff 0%, #94a3b8 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+  .arrow-pad .ab {
+    border: 0; border-radius: 14px;
+    background: rgba(255,255,255,0.92); color: #111;
+    font-size: 28px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    font-family: inherit;
+    transition: transform 0.08s ease;
   }
-  .cover .tag { font-size: 16px; opacity: 0.85; max-width: 320px; line-height: 1.55; }
-  .cover .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 360px; }
-  .cover .chip {
-    padding: 6px 12px; font-size: 12px;
-    background: rgba(255,255,255,0.12);
+  .arrow-pad .ab:active { transform: scale(0.93); }
+  .arrow-pad .ab.empty { visibility: hidden; }
+
+  .reels { display: flex; gap: 10px; padding: 16px 18px;
+    background: rgba(0,0,0,0.32); border-radius: 18px;
     border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 999px;
+  }
+  .reel {
+    width: 70px; height: 90px;
+    background: #fff; color: #111;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 46px;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.2);
   }
 
-  /* End screen */
-  .end {
-    background: linear-gradient(160deg, #0f172a 0%, #312e81 100%);
+  .simon-pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(72vw, 300px); aspect-ratio: 1;
+    gap: 10px;
   }
-  .end .stage { gap: 16px; text-align: center; }
-  .end h2 {
-    font-size: clamp(32px, 8vw, 48px);
-    margin: 0;
+  .simon-btn {
+    border: 0; border-radius: 18px;
+    cursor: pointer; transition: filter 0.1s ease, transform 0.06s ease;
+    font-family: inherit;
   }
-  .end p { opacity: 0.85; max-width: 320px; }
+  .simon-btn:active { transform: scale(0.97); }
+  .simon-btn.flash { filter: brightness(2); }
+
+  .beat-circle {
+    width: min(56vw, 260px); aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.55) 70%);
+    transform: scale(0.6);
+    transition: transform 0.12s ease, background 0.15s ease;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 22px; color: #111;
+  }
+  .beat-circle.peak { transform: scale(1); background: radial-gradient(circle, #fff 0%, #fde68a 70%); }
+  .beat-circle.hit { background: radial-gradient(circle, #86efac 0%, #22c55e 80%); color: #fff; }
+  .beat-circle.miss { background: radial-gradient(circle, #fecaca 0%, #ef4444 80%); color: #fff; }
+
+  .light {
+    width: min(60vw, 240px); aspect-ratio: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3), inset 0 0 30px rgba(0,0,0,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800;
+    transition: background 0.12s ease, box-shadow 0.12s ease;
+    color: rgba(0,0,0,0.6);
+  }
+  .light.red    { background: radial-gradient(circle at 30% 30%, #fecaca, #ef4444); }
+  .light.green  { background: radial-gradient(circle at 30% 30%, #bbf7d0, #22c55e); color: #fff; }
+  .light.yellow { background: radial-gradient(circle at 30% 30%, #fde68a, #eab308); color: #111; }
+  .light.off    { background: radial-gradient(circle at 30% 30%, #444, #1f2937); color: rgba(255,255,255,0.5); }
+
+  .swatch-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    width: min(78vw, 340px);
+  }
+  .swatch {
+    aspect-ratio: 1; border-radius: 14px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+    transition: transform 0.08s ease;
+  }
+  .swatch:active { transform: scale(0.94); }
+
+  .target-swatch {
+    width: min(60vw, 220px); aspect-ratio: 1.6; border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .rps-buttons { display: flex; gap: 14px; }
+  .rps-btn {
+    width: 86px; height: 86px;
+    border-radius: 22px;
+    border: 0;
+    font-size: 40px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.95);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    transition: transform 0.08s ease;
+  }
+  .rps-btn:active { transform: scale(0.92); }
 </style>
 </head>
 <body>
 
-<div id="feed">
-
-  <!-- Cover -->
-  <section class="screen cover" data-game="cover">
-    <div class="header"></div>
-    <div class="stage">
-      <div class="logo">刷屏小游戏</div>
-      <div class="tag">向上滑动开始 · 每一屏都是一个无脑爽游</div>
-      <div class="chips">
-        <span class="chip">⚡ 反应</span>
-        <span class="chip">🫧 戳泡</span>
-        <span class="chip">🎯 找不同</span>
-        <span class="chip">🔢 接龙</span>
-        <span class="chip">🌈 颜色</span>
-      </div>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>向上滑动</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- Game 1: Reaction -->
-  <section class="screen screen-1" data-game="reaction">
-    <div class="header">
-      <span class="badge">⚡ 01 / Reaction</span>
-      <h1>闪电反应</h1>
-      <p>等屏幕变绿，立刻点击。提前点算犯规。</p>
-    </div>
-    <div class="stage">
-      <div class="reaction-pad" id="reactionPad">
-        <div class="big">点这里开始</div>
-        <div class="small">屏幕变绿就立刻点</div>
-      </div>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- Game 2: Bubble Pop -->
-  <section class="screen screen-2" data-game="bubble">
-    <div class="header">
-      <span class="badge">🫧 02 / Tap</span>
-      <h1>疯狂戳泡</h1>
-      <p>15 秒内戳爆尽量多的泡泡，越后面出得越快。</p>
-    </div>
-    <div class="stage">
-      <div class="bubble-hud">
-        <div><span class="label">分数</span><span id="bubbleScore">0</span></div>
-        <div><span class="label">剩余</span><span id="bubbleTime">15</span>s</div>
-      </div>
-      <div class="bubble-arena" id="bubbleArena">
-        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;">
-          <div style="font-size:18px; font-weight:700; opacity:0.8;">点下方按钮开始</div>
-          <button class="btn" id="bubbleStart" style="pointer-events:auto;">开始 ▶</button>
-        </div>
-      </div>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- Game 3: Spot Different -->
-  <section class="screen screen-3" data-game="spot">
-    <div class="header">
-      <span class="badge">🎯 03 / Spot</span>
-      <h1>找不同</h1>
-      <p>9 个里有 1 个颜色稍有不同，越往后越难。</p>
-    </div>
-    <div class="stage">
-      <div class="spot-hud">
-        <div><span class="label">关卡</span><span id="spotLevel">1</span></div>
-        <div><span class="label">最高</span><span id="spotBest">0</span></div>
-      </div>
-      <div class="spot-grid" id="spotGrid"></div>
-      <button class="btn ghost" id="spotReset">重新开始</button>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- Game 4: Number Order -->
-  <section class="screen screen-4" data-game="number">
-    <div class="header">
-      <span class="badge">🔢 04 / Order</span>
-      <h1>数字接龙</h1>
-      <p>从 1 按顺序点到 12，看你多快。</p>
-    </div>
-    <div class="stage">
-      <div class="num-hud">
-        <div><span class="label">下一个</span><span id="numNext">1</span></div>
-        <div><span class="label">用时</span><span id="numTime">0.00</span>s</div>
-        <div><span class="label">最快</span><span id="numBest">--</span></div>
-      </div>
-      <div class="num-grid" id="numGrid"></div>
-      <button class="btn ghost" id="numReset">重开</button>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>下一个</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- Game 5: Color Trap -->
-  <section class="screen screen-5" data-game="trap">
-    <div class="header">
-      <span class="badge">🌈 05 / Trap</span>
-      <h1>颜色陷阱</h1>
-      <p>文字含义和它的颜色一致就 ✓，不一致就 ✗。30 秒挑战。</p>
-    </div>
-    <div class="stage">
-      <div class="trap-hud">
-        <div><span class="label">分数</span><span id="trapScore">0</span></div>
-        <div><span class="label">剩余</span><span id="trapTime">30</span>s</div>
-      </div>
-      <div class="trap-word" id="trapWord">开始</div>
-      <div class="trap-buttons">
-        <button class="trap-btn no" id="trapNo">✗</button>
-        <button class="trap-btn yes" id="trapYes">✓</button>
-      </div>
-      <div style="margin-top:18px;"><button class="btn" id="trapStart">开始 ▶</button></div>
-    </div>
-    <div class="footer">
-      <div class="scroll-hint"><span>到底了</span><span class="arrow">↑</span></div>
-    </div>
-  </section>
-
-  <!-- End -->
-  <section class="screen end" data-game="end">
-    <div class="header"></div>
-    <div class="stage">
-      <h2>🎉 都玩完啦</h2>
-      <p>向下滑动可以回去任意一个游戏，或者点下面的按钮回封面。</p>
-      <button class="btn" id="goTop">回到封面</button>
-    </div>
-    <div class="footer"></div>
-  </section>
-
-</div>
+<div id="feed"></div>
 
 <script>
 (() => {
-  const feed = document.getElementById('feed');
-  const screens = [...feed.querySelectorAll('.screen')];
 
-  // === Navigation: arrow keys + wheel debounce ===
-  const screenAt = (i) => screens[Math.max(0, Math.min(screens.length - 1, i))];
-  const currentIndex = () => {
-    const top = feed.scrollTop;
-    const h = feed.clientHeight;
-    return Math.round(top / h);
+  // ============================================================
+  // Utilities
+  // ============================================================
+  const el = (tag, props = {}, ...children) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') e.className = v;
+      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (v === true) e.setAttribute(k, '');
+      else if (v != null && v !== false) e.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+      if (c == null || c === false) continue;
+      e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return e;
   };
-  const goTo = (i) => screenAt(i).scrollIntoView({ behavior: 'smooth' });
+  const stat = (label, val, id) => el('div', { class: 'stat' },
+    el('span', { class: 'label' }, label),
+    el('span', { class: 'val', id })
+  );
+  const setVal = (root, id, v) => { const n = root.querySelector('#' + id); if (n) n.textContent = v; };
+  const shuffle = (a) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [x[i], x[j]] = [x[j], x[i]]; } return x; };
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const randint = (min, max) => Math.floor(rand(min, max + 1));
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const bestKey = (id) => 'mg_best_' + id;
+  const getBest = (id) => +localStorage.getItem(bestKey(id)) || 0;
+  const setBest = (id, v) => localStorage.setItem(bestKey(id), v);
 
-  let wheelLock = 0;
-  feed.addEventListener('wheel', (e) => {
-    if (Math.abs(e.deltaY) < 8) return;
-    const now = Date.now();
-    if (now < wheelLock) { e.preventDefault(); return; }
-    wheelLock = now + 600;
-    e.preventDefault();
-    goTo(currentIndex() + (e.deltaY > 0 ? 1 : -1));
-  }, { passive: false });
+  // ============================================================
+  // Game registry — each game returns a lifecycle object
+  // game.init(stage) → { onShow?, onHide? }
+  // ============================================================
+  const games = [];
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); goTo(currentIndex() + 1); }
-    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(currentIndex() - 1); }
+  // 1. Reaction
+  games.push({
+    id: 'reaction', emoji: '⚡', tag: 'Reaction', title: '闪电反应',
+    hint: '等屏幕变绿，立刻点击。提前点算抢跑。',
+    init(stage) {
+      const best = () => getBest('reaction');
+      const pad = el('div', { class: 'pad' });
+      stage.appendChild(pad);
+      let state = 'idle', waitT = null, t0 = 0;
+      const setIdle = () => {
+        state = 'idle'; pad.className = 'pad';
+        pad.innerHTML = `<div class="big">点这里开始</div><div class="small">${best() ? '最佳 ' + best() + ' ms' : '屏幕变绿就立刻点'}</div>`;
+      };
+      const setWait = () => {
+        state = 'wait'; pad.className = 'pad red';
+        pad.innerHTML = '<div class="big">等绿色…</div><div class="small">不要抢跑</div>';
+        waitT = setTimeout(() => {
+          if (state !== 'wait') return;
+          state = 'go'; pad.className = 'pad green';
+          pad.innerHTML = '<div class="big">点！</div>';
+          t0 = performance.now();
+        }, rand(900, 3200));
+      };
+      const setResult = (ms, foul) => {
+        state = 'result'; clearTimeout(waitT); waitT = null;
+        pad.className = 'pad white';
+        if (foul) pad.innerHTML = '<div class="big" style="color:#ef4444">抢跑了！</div><div class="small">点击再来一次</div>';
+        else {
+          if (!best() || ms < best()) setBest('reaction', ms);
+          pad.innerHTML = `<div class="ms">${ms}<span style="font-size:18px;opacity:0.6"> ms</span></div><div class="small">最佳 ${best()} ms · 点击再来</div>`;
+        }
+      };
+      pad.onclick = () => {
+        if (state === 'idle' || state === 'result') return setWait();
+        if (state === 'wait') return setResult(0, true);
+        if (state === 'go') return setResult(Math.round(performance.now() - t0), false);
+      };
+      setIdle();
+      return { onHide: () => { clearTimeout(waitT); setIdle(); } };
+    }
   });
 
-  document.getElementById('goTop').addEventListener('click', () => goTo(0));
+  // 2. Bubble pop
+  games.push({
+    id: 'bubble', emoji: '🫧', tag: 'Tap', title: '疯狂戳泡',
+    hint: '15 秒内戳爆尽量多的泡泡，越后面出得越快。',
+    init(stage) {
+      const score = stat('分数', '0', 'b_score');
+      const time = stat('剩余', '15', 'b_time');
+      stage.appendChild(el('div', { class: 'hud' }, score, time));
+      const arena = el('div', { class: 'arena' });
+      stage.appendChild(arena);
+      let running = false, sc = 0, tl = 15, spawnT = null, tickT = null;
+      const overlay = (msg, btnText, cb) => {
+        arena.innerHTML = '';
+        const o = el('div', { style: { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '14px', pointerEvents: 'none' } });
+        if (msg) o.appendChild(el('div', { style: { fontSize: '20px', fontWeight: '800', opacity: '0.9' } }, msg));
+        const b = el('button', { class: 'btn', style: { pointerEvents: 'auto' }, onclick: cb }, btnText);
+        o.appendChild(b);
+        arena.appendChild(o);
+      };
+      const reset = () => {
+        running = false; clearTimeout(spawnT); clearInterval(tickT);
+        sc = 0; tl = 15;
+        setVal(stage, 'b_score', 0); setVal(stage, 'b_time', 15);
+        overlay('点开始', '开始 ▶', start);
+      };
+      const spawn = () => {
+        const size = rand(46, 88), padPx = size/2 + 6;
+        const x = rand(padPx, arena.clientWidth - padPx);
+        const y = rand(padPx, arena.clientHeight - padPx);
+        const hue = randint(150, 230);
+        const b = el('div', { class: 'bubble', style: { width: size+'px', height: size+'px', left: x+'px', top: y+'px', background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), hsl(${hue} 80% 55% / 0.92))` } });
+        const lifeT = setTimeout(() => b.remove(), rand(1100, 2000));
+        b.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (b.classList.contains('popped')) return;
+          b.classList.add('popped'); clearTimeout(lifeT);
+          sc++; setVal(stage, 'b_score', sc);
+          setTimeout(() => b.remove(), 240);
+        });
+        arena.appendChild(b);
+      };
+      const start = () => {
+        running = true; sc = 0; tl = 15;
+        setVal(stage, 'b_score', 0); setVal(stage, 'b_time', 15);
+        arena.innerHTML = '';
+        let interval = 700;
+        const loop = () => {
+          if (!running) return;
+          spawn();
+          interval = Math.max(220, interval * 0.95);
+          spawnT = setTimeout(loop, interval);
+        };
+        loop();
+        tickT = setInterval(() => {
+          tl--; setVal(stage, 'b_time', tl);
+          if (tl <= 0) {
+            running = false; clearTimeout(spawnT); clearInterval(tickT);
+            const best = getBest('bubble');
+            if (sc > best) setBest('bubble', sc);
+            overlay(`${sc} 分 · 最高 ${Math.max(sc, best)}`, '再来一局', start);
+          }
+        }, 1000);
+      };
+      reset();
+      return { onHide: reset };
+    }
+  });
 
-  // === Pause/resume games on visibility ===
-  const intersectObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      const game = entry.target.dataset.game;
-      if (entry.intersectionRatio > 0.6) {
-        active[game] && active[game].onShow && active[game].onShow();
-      } else {
-        active[game] && active[game].onHide && active[game].onHide();
-      }
+  // 3. Spot color difference
+  games.push({
+    id: 'spot', emoji: '🎯', tag: 'Spot', title: '找不同',
+    hint: '9 个里有 1 个颜色稍有不同，越往后越难。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('关卡', '1', 's_level'), stat('最高', String(getBest('spot')), 's_best')));
+      const grid = el('div', { class: 'grid3' });
+      stage.appendChild(grid);
+      stage.appendChild(el('button', { class: 'btn ghost', onclick: () => { level = 1; render(); } }, '重新开始'));
+      let level = 1;
+      const palette = [[340,80,60],[200,80,60],[120,70,55],[40,90,60],[280,70,60],[20,85,60]];
+      const render = () => {
+        setVal(stage, 's_level', level);
+        grid.innerHTML = '';
+        const base = pick(palette);
+        const diff = Math.max(3.5, 26 - level * 1.4);
+        const odd = randint(0, 8);
+        for (let i = 0; i < 9; i++) {
+          const isOdd = i === odd;
+          const l = base[2] + (isOdd ? diff * (Math.random() < 0.5 ? -1 : 1) : 0);
+          const cell = el('div', { class: 'cell', style: { background: `hsl(${base[0]} ${base[1]}% ${l}%)`, color: 'transparent' } });
+          cell.onclick = () => {
+            if (isOdd) {
+              level++;
+              const b = getBest('spot'); if (level - 1 > b) { setBest('spot', level - 1); setVal(stage, 's_best', level - 1); }
+              render();
+            } else { cell.classList.add('bad'); setTimeout(() => { cell.classList.remove('bad'); level = 1; render(); }, 320); }
+          };
+          grid.appendChild(cell);
+        }
+      };
+      render();
+      return {};
+    }
+  });
+
+  // 4. Number order
+  games.push({
+    id: 'number', emoji: '🔢', tag: 'Order', title: '数字接龙',
+    hint: '从 1 按顺序点到 12，看你多快。',
+    init(stage) {
+      const N = 12;
+      const best = () => { const v = getBest('number'); return v ? (v / 1000).toFixed(2) : '--'; };
+      stage.appendChild(el('div', { class: 'hud' },
+        stat('下一个', '1', 'n_next'),
+        stat('用时', '0.00', 'n_time'),
+        stat('最快', best(), 'n_best')
+      ));
+      const grid = el('div', { class: 'grid3' });
+      stage.appendChild(grid);
+      stage.appendChild(el('button', { class: 'btn ghost', onclick: () => render() }, '重开'));
+      let next = 1, t0 = 0, timer = null;
+      const render = () => {
+        next = 1; t0 = 0; clearInterval(timer); timer = null;
+        setVal(stage, 'n_time', '0.00'); setVal(stage, 'n_next', '1');
+        grid.innerHTML = '';
+        shuffle([...Array(N).keys()].map(i => i + 1)).forEach(n => {
+          const c = el('div', { class: 'cell', style: { fontSize: 'clamp(22px,6vw,30px)' } }, String(n));
+          c.dataset.n = n;
+          c.onclick = () => {
+            if (c.classList.contains('muted')) return;
+            if (+c.dataset.n !== next) { c.classList.add('bad'); setTimeout(() => c.classList.remove('bad'), 250); return; }
+            if (next === 1) { t0 = performance.now(); timer = setInterval(() => setVal(stage, 'n_time', ((performance.now() - t0)/1000).toFixed(2)), 50); }
+            c.classList.add('muted'); next++;
+            setVal(stage, 'n_next', Math.min(next, N));
+            if (next > N) {
+              clearInterval(timer); timer = null;
+              const ms = Math.round(performance.now() - t0);
+              setVal(stage, 'n_time', (ms/1000).toFixed(2));
+              const b = getBest('number'); if (!b || ms < b) { setBest('number', ms); setVal(stage, 'n_best', (ms/1000).toFixed(2)); }
+              setVal(stage, 'n_next', '✓');
+            }
+          };
+          grid.appendChild(c);
+        });
+      };
+      render();
+      return { onHide: () => { clearInterval(timer); timer = null; } };
+    }
+  });
+
+  // 5. Color trap (Stroop)
+  games.push({
+    id: 'stroop', emoji: '🌈', tag: 'Trap', title: '颜色陷阱',
+    hint: '文字含义和它的颜色一致就 ✓，不一致就 ✗。30 秒挑战。',
+    init(stage) {
+      const colors = [{n:'红',h:'#ef4444'},{n:'蓝',h:'#3b82f6'},{n:'绿',h:'#22c55e'},{n:'黄',h:'#eab308'},{n:'紫',h:'#a855f7'}];
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 'st_score'), stat('剩余', '30', 'st_time')));
+      const word = el('div', { class: 'word' }, '开始');
+      stage.appendChild(word);
+      let match = false, sc = 0, tl = 30, running = false, timer = null;
+      const next = () => {
+        const w = pick(colors);
+        const forceMatch = Math.random() < 0.4;
+        const c = forceMatch ? w : pick(colors);
+        word.textContent = w.n; word.style.color = c.h;
+        match = w.n === c.n;
+      };
+      const ans = (yes) => {
+        if (!running) return;
+        if (yes === match) { sc++; setVal(stage, 'st_score', sc); }
+        else { sc = Math.max(0, sc - 1); setVal(stage, 'st_score', sc); stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 320); }
+        next();
+      };
+      const yn = el('div', { class: 'yn-row' },
+        el('button', { class: 'yn no', onclick: () => ans(false) }, '✗'),
+        el('button', { class: 'yn yes', onclick: () => ans(true) }, '✓')
+      );
+      stage.appendChild(yn);
+      const startBtn = el('button', { class: 'btn' }, '开始 ▶');
+      stage.appendChild(startBtn);
+      const stop = () => {
+        running = false; clearInterval(timer); timer = null;
+        word.textContent = '开始'; word.style.color = '#fff';
+        sc = 0; tl = 30; setVal(stage, 'st_score', 0); setVal(stage, 'st_time', 30);
+        startBtn.textContent = '开始 ▶'; startBtn.disabled = false;
+      };
+      const start = () => {
+        running = true; sc = 0; tl = 30;
+        setVal(stage, 'st_score', 0); setVal(stage, 'st_time', 30);
+        startBtn.disabled = true; startBtn.textContent = '进行中…';
+        next();
+        timer = setInterval(() => {
+          tl--; setVal(stage, 'st_time', tl);
+          if (tl <= 0) {
+            running = false; clearInterval(timer); timer = null;
+            const b = getBest('stroop'); if (sc > b) setBest('stroop', sc);
+            word.textContent = `${sc} 分`; word.style.color = '#fff';
+            startBtn.textContent = '再来一局 ▶'; startBtn.disabled = false;
+          }
+        }, 1000);
+      };
+      startBtn.onclick = start;
+      return { onHide: stop };
+    }
+  });
+
+  // 6. Higher / Lower
+  games.push({
+    id: 'hilo', emoji: '🎲', tag: 'Guess', title: '大小猜猜',
+    hint: '下一个数比当前数大还是小？1-100 等概率，连续猜对才算分。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('连胜', '0', 'h_streak'), stat('最长', String(getBest('hilo')), 'h_best')));
+      const numEl = el('div', { class: 'word', style: { fontSize: 'clamp(72px,18vw,128px)' } }, '50');
+      stage.appendChild(numEl);
+      const row = el('div', { class: 'yn-row' });
+      stage.appendChild(row);
+      let cur = randint(1, 100), streak = 0;
+      const restart = () => { cur = randint(1, 100); numEl.textContent = cur; streak = 0; setVal(stage, 'h_streak', 0); };
+      const guess = (higher) => {
+        let n; do { n = randint(1, 100); } while (n === cur);
+        const win = higher ? n > cur : n < cur;
+        cur = n; numEl.textContent = n;
+        if (win) {
+          streak++; setVal(stage, 'h_streak', streak);
+          const b = getBest('hilo'); if (streak > b) { setBest('hilo', streak); setVal(stage, 'h_best', streak); }
+          numEl.style.color = '#86efac'; setTimeout(() => numEl.style.color = '#fff', 200);
+        } else {
+          streak = 0; setVal(stage, 'h_streak', 0);
+          numEl.style.color = '#fca5a5'; stage.classList.add('flash-bad'); setTimeout(() => { numEl.style.color = '#fff'; stage.classList.remove('flash-bad'); }, 320);
+        }
+      };
+      row.appendChild(el('button', { class: 'btn', style: { fontSize: '18px', padding: '14px 22px' }, onclick: () => guess(false) }, '↓ 更小'));
+      row.appendChild(el('button', { class: 'btn', style: { fontSize: '18px', padding: '14px 22px' }, onclick: () => guess(true) }, '↑ 更大'));
+      stage.appendChild(el('button', { class: 'btn ghost', onclick: restart }, '换一个'));
+      return {};
+    }
+  });
+
+  // 7. Memory match
+  games.push({
+    id: 'memory', emoji: '🧠', tag: 'Memory', title: '记忆翻牌',
+    hint: '翻开两张相同就消除，用最少的步数全部找出来。',
+    init(stage) {
+      const emojis = ['🐱','🐶','🦊','🐼','🦁','🐸','🐙','🦄'];
+      const best = () => getBest('memory') || '--';
+      stage.appendChild(el('div', { class: 'hud' }, stat('步数', '0', 'm_moves'), stat('剩余', '6', 'm_left'), stat('最少', String(best()), 'm_best')));
+      const grid = el('div', { class: 'grid4' });
+      stage.appendChild(grid);
+      stage.appendChild(el('button', { class: 'btn ghost', onclick: () => render() }, '重开'));
+      let moves = 0, left = 6, first = null, lock = false;
+      const render = () => {
+        moves = 0; left = 6; first = null; lock = false;
+        setVal(stage, 'm_moves', 0); setVal(stage, 'm_left', 6);
+        grid.innerHTML = '';
+        const cards = shuffle([...emojis.slice(0, 6), ...emojis.slice(0, 6)]);
+        cards.forEach((emoji, idx) => {
+          const c = el('div', { class: 'cell', style: { fontSize: 'clamp(24px,7vw,34px)', background: 'rgba(255,255,255,0.18)', color: 'rgba(255,255,255,0.18)' } }, emoji);
+          c.dataset.emoji = emoji;
+          c.dataset.matched = '0';
+          c.onclick = () => {
+            if (lock || c === first || c.dataset.matched === '1') return;
+            c.style.background = '#fff'; c.style.color = '#111';
+            if (!first) { first = c; return; }
+            moves++; setVal(stage, 'm_moves', moves);
+            if (first.dataset.emoji === c.dataset.emoji) {
+              first.dataset.matched = '1'; c.dataset.matched = '1';
+              first.style.background = 'rgba(34,197,94,0.6)'; c.style.background = 'rgba(34,197,94,0.6)';
+              first = null; left--; setVal(stage, 'm_left', left);
+              if (left === 0) {
+                const b = getBest('memory'); if (!b || moves < b) setBest('memory', moves);
+              }
+            } else {
+              lock = true; const a = first; first = null;
+              setTimeout(() => {
+                a.style.background = 'rgba(255,255,255,0.18)'; a.style.color = 'rgba(255,255,255,0.18)';
+                c.style.background = 'rgba(255,255,255,0.18)'; c.style.color = 'rgba(255,255,255,0.18)';
+                lock = false;
+              }, 700);
+            }
+          };
+          grid.appendChild(c);
+        });
+      };
+      render();
+      return {};
+    }
+  });
+
+  // 8. 1-second master
+  games.push({
+    id: 'onesec', emoji: '⏱️', tag: 'Timing', title: '一秒大师',
+    hint: '点开始后，凭感觉在 1.00 秒时点停止。看你能多接近。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('上次差', '--', 'o_last'), stat('最佳差', '--', 'o_best')));
+      const updateBest = () => {
+        const b = getBest('onesec');
+        setVal(stage, 'o_best', b ? (b / 1000).toFixed(3) + 's' : '--');
+      };
+      updateBest();
+      const pad = el('div', { class: 'pad' });
+      stage.appendChild(pad);
+      let state = 'idle', t0 = 0;
+      const setIdle = () => {
+        state = 'idle'; pad.className = 'pad';
+        pad.innerHTML = '<div class="big">点开始</div><div class="small">心里默数 1 秒后再点停</div>';
+      };
+      const setRun = () => {
+        state = 'run'; pad.className = 'pad yellow';
+        pad.innerHTML = '<div class="big">⏳ 默数中</div><div class="small">点这里停</div>';
+        t0 = performance.now();
+      };
+      const setEnd = (ms) => {
+        state = 'idle';
+        const diff = Math.abs(ms - 1000);
+        setVal(stage, 'o_last', (diff / 1000).toFixed(3) + 's');
+        const b = getBest('onesec');
+        if (!b || diff < b) { setBest('onesec', diff); updateBest(); }
+        const cls = diff < 50 ? 'green' : diff < 200 ? 'white' : 'red';
+        pad.className = 'pad ' + cls;
+        pad.innerHTML = `<div class="ms">${(ms/1000).toFixed(3)}<span style="font-size:18px;opacity:0.6">s</span></div><div class="small">差 ${diff} ms · 点再来</div>`;
+      };
+      pad.onclick = () => {
+        if (state === 'idle') return setRun();
+        if (state === 'run') return setEnd(performance.now() - t0);
+      };
+      setIdle();
+      return { onHide: setIdle };
+    }
+  });
+
+  // 9. CPS mash
+  games.push({
+    id: 'mash', emoji: '💥', tag: 'Mash', title: '狂点连击',
+    hint: '5 秒内点尽量多次。看你的手速。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('点击', '0', 'mh_n'), stat('剩余', '5.0', 'mh_t'), stat('最高', String(getBest('mash') || '--'), 'mh_best')));
+      const pad = el('div', { class: 'pad', style: { aspectRatio: 'auto', height: 'min(50vh, 360px)' } });
+      stage.appendChild(pad);
+      let state = 'idle', n = 0, t0 = 0, timer = null;
+      const setIdle = () => {
+        state = 'idle'; pad.className = 'pad';
+        pad.innerHTML = '<div class="big">按这里开始</div><div class="small">开始后狂点 5 秒</div>';
+        n = 0; setVal(stage, 'mh_n', 0); setVal(stage, 'mh_t', '5.0');
+      };
+      const start = () => {
+        state = 'run'; pad.className = 'pad green';
+        pad.innerHTML = '<div class="big" style="font-size:48px">点!</div><div class="small">5 秒内尽量多</div>';
+        n = 0; t0 = performance.now();
+        setVal(stage, 'mh_n', 0);
+        timer = setInterval(() => {
+          const left = 5 - (performance.now() - t0) / 1000;
+          if (left <= 0) end();
+          else setVal(stage, 'mh_t', left.toFixed(1));
+        }, 50);
+      };
+      const end = () => {
+        state = 'idle'; clearInterval(timer); timer = null;
+        const b = getBest('mash'); if (n > b) { setBest('mash', n); setVal(stage, 'mh_best', n); }
+        pad.className = 'pad white';
+        pad.innerHTML = `<div class="ms">${n}<span style="font-size:18px;opacity:0.6"> 次</span></div><div class="small">${(n/5).toFixed(1)} CPS · 点再来</div>`;
+        setVal(stage, 'mh_t', '0.0');
+      };
+      pad.onclick = () => {
+        if (state === 'idle') {
+          if (pad.querySelector('.ms')) { setIdle(); return start(); }
+          return start();
+        }
+        if (state === 'run') { n++; setVal(stage, 'mh_n', n); }
+      };
+      setIdle();
+      return { onHide: () => { clearInterval(timer); timer = null; setIdle(); } };
+    }
+  });
+
+  // 10. Arrow direction
+  games.push({
+    id: 'arrow', emoji: '➡️', tag: 'Dir', title: '方向反应',
+    hint: '中间出现箭头，立刻点对应方向。30 秒看你能答对多少。',
+    init(stage) {
+      const dirs = [['up','↑'],['down','↓'],['left','←'],['right','→']];
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 'a_score'), stat('剩余', '30', 'a_time'), stat('最高', String(getBest('arrow') || '--'), 'a_best')));
+      const center = el('div', { style: { fontSize: '110px', fontWeight: '900', lineHeight: '1', textShadow: '0 4px 22px rgba(0,0,0,0.3)' } }, '?');
+      const pad = el('div', { class: 'arrow-pad' });
+      const positions = { up: 1, left: 3, right: 5, down: 7 };
+      const cells = Array.from({length: 9}, (_, i) => {
+        const d = Object.entries(positions).find(([_, p]) => p === i);
+        if (d) return el('button', { class: 'ab', 'data-d': d[0], onclick: () => answer(d[0]) }, dirs.find(x => x[0] === d[0])[1]);
+        if (i === 4) return center;
+        return el('button', { class: 'ab empty' });
+      });
+      cells.forEach(c => pad.appendChild(c));
+      stage.appendChild(pad);
+      let cur = null, sc = 0, tl = 30, running = false, timer = null;
+      const next = () => { cur = pick(dirs); center.textContent = cur[1]; };
+      const answer = (d) => {
+        if (!running) return;
+        if (d === cur[0]) { sc++; setVal(stage, 'a_score', sc); next(); }
+        else { sc = Math.max(0, sc - 1); setVal(stage, 'a_score', sc); stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 280); }
+      };
+      const startBtn = el('button', { class: 'btn' }, '开始 ▶');
+      stage.appendChild(startBtn);
+      const stop = () => { running = false; clearInterval(timer); timer = null; center.textContent = '?'; sc = 0; tl = 30; setVal(stage, 'a_score', 0); setVal(stage, 'a_time', 30); startBtn.disabled = false; startBtn.textContent = '开始 ▶'; };
+      startBtn.onclick = () => {
+        running = true; sc = 0; tl = 30; setVal(stage, 'a_score', 0); setVal(stage, 'a_time', 30);
+        startBtn.disabled = true; startBtn.textContent = '进行中…';
+        next();
+        timer = setInterval(() => {
+          tl--; setVal(stage, 'a_time', tl);
+          if (tl <= 0) {
+            running = false; clearInterval(timer); timer = null;
+            const b = getBest('arrow'); if (sc > b) { setBest('arrow', sc); setVal(stage, 'a_best', sc); }
+            center.textContent = sc;
+            startBtn.disabled = false; startBtn.textContent = '再来 ▶';
+          }
+        }, 1000);
+      };
+      return { onHide: stop };
+    }
+  });
+
+  // 11. Avoid red
+  games.push({
+    id: 'avoid', emoji: '🚫', tag: 'Filter', title: '别点红色',
+    hint: '只点蓝色的圆，红色绝对别碰。20 秒挑战。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 'av_s'), stat('剩余', '20', 'av_t'), stat('最高', String(getBest('avoid') || '--'), 'av_best')));
+      const arena = el('div', { class: 'arena' });
+      stage.appendChild(arena);
+      let running = false, sc = 0, tl = 20, spawnT = null, tickT = null;
+      const overlay = (msg, btn, cb) => {
+        arena.innerHTML = '';
+        const o = el('div', { style: { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px', pointerEvents: 'none' } });
+        if (msg) o.appendChild(el('div', { style: { fontSize: '20px', fontWeight: '800' } }, msg));
+        o.appendChild(el('button', { class: 'btn', style: { pointerEvents: 'auto' }, onclick: cb }, btn));
+        arena.appendChild(o);
+      };
+      const reset = () => { running = false; clearTimeout(spawnT); clearInterval(tickT); sc = 0; tl = 20; setVal(stage, 'av_s', 0); setVal(stage, 'av_t', 20); overlay('点开始', '开始 ▶', start); };
+      const spawn = () => {
+        const isRed = Math.random() < 0.4;
+        const size = rand(40, 70), padPx = size/2 + 5;
+        const x = rand(padPx, arena.clientWidth - padPx);
+        const y = rand(padPx, arena.clientHeight - padPx);
+        const color = isRed ? '#ef4444' : '#3b82f6';
+        const b = el('div', { class: 'bubble', style: { width: size+'px', height: size+'px', left: x+'px', top: y+'px', background: `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), ${color})` } });
+        const lifeT = setTimeout(() => b.remove(), rand(1200, 1800));
+        b.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (b.classList.contains('popped')) return;
+          b.classList.add('popped'); clearTimeout(lifeT);
+          if (isRed) { sc -= 3; stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 280); }
+          else sc += 1;
+          setVal(stage, 'av_s', sc);
+          setTimeout(() => b.remove(), 240);
+        });
+        arena.appendChild(b);
+      };
+      const start = () => {
+        running = true; sc = 0; tl = 20;
+        setVal(stage, 'av_s', 0); setVal(stage, 'av_t', 20);
+        arena.innerHTML = '';
+        let interval = 600;
+        const loop = () => { if (!running) return; spawn(); interval = Math.max(280, interval * 0.97); spawnT = setTimeout(loop, interval); };
+        loop();
+        tickT = setInterval(() => {
+          tl--; setVal(stage, 'av_t', tl);
+          if (tl <= 0) {
+            running = false; clearTimeout(spawnT); clearInterval(tickT);
+            const b = getBest('avoid'); if (sc > b) { setBest('avoid', sc); setVal(stage, 'av_best', sc); }
+            overlay(`${sc} 分`, '再来一局', start);
+          }
+        }, 1000);
+      };
+      reset();
+      return { onHide: reset };
+    }
+  });
+
+  // 12. Mental math
+  games.push({
+    id: 'math', emoji: '➕', tag: 'Math', title: '心算大师',
+    hint: '算式对就 ✓，错就 ✗。30 秒挑战。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 'ma_s'), stat('剩余', '30', 'ma_t'), stat('最高', String(getBest('math') || '--'), 'ma_best')));
+      const expr = el('div', { class: 'word', style: { fontSize: 'clamp(40px,11vw,72px)' } }, '准备好');
+      stage.appendChild(expr);
+      let correct = false, sc = 0, tl = 30, running = false, timer = null;
+      const next = () => {
+        const ops = [['+', (a,b)=>a+b],['-',(a,b)=>a-b],['×',(a,b)=>a*b]];
+        const [sym, fn] = pick(ops);
+        let a, b;
+        if (sym === '×') { a = randint(2, 9); b = randint(2, 9); }
+        else { a = randint(2, 49); b = randint(2, 49); if (sym === '-' && b > a) [a, b] = [b, a]; }
+        const real = fn(a, b);
+        const showCorrect = Math.random() < 0.5;
+        const shown = showCorrect ? real : real + (Math.random() < 0.5 ? 1 : -1) * randint(1, 5);
+        correct = shown === real;
+        expr.textContent = `${a} ${sym} ${b} = ${shown}`;
+      };
+      const ans = (yes) => {
+        if (!running) return;
+        if (yes === correct) { sc++; setVal(stage, 'ma_s', sc); }
+        else { sc = Math.max(0, sc - 1); setVal(stage, 'ma_s', sc); stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 280); }
+        next();
+      };
+      stage.appendChild(el('div', { class: 'yn-row' },
+        el('button', { class: 'yn no', onclick: () => ans(false) }, '✗'),
+        el('button', { class: 'yn yes', onclick: () => ans(true) }, '✓')
+      ));
+      const startBtn = el('button', { class: 'btn' }, '开始 ▶');
+      stage.appendChild(startBtn);
+      const stop = () => { running = false; clearInterval(timer); timer = null; expr.textContent = '准备好'; sc = 0; tl = 30; setVal(stage, 'ma_s', 0); setVal(stage, 'ma_t', 30); startBtn.disabled = false; startBtn.textContent = '开始 ▶'; };
+      startBtn.onclick = () => {
+        running = true; sc = 0; tl = 30; setVal(stage, 'ma_s', 0); setVal(stage, 'ma_t', 30);
+        startBtn.disabled = true; startBtn.textContent = '进行中…'; next();
+        timer = setInterval(() => {
+          tl--; setVal(stage, 'ma_t', tl);
+          if (tl <= 0) {
+            running = false; clearInterval(timer); timer = null;
+            const b = getBest('math'); if (sc > b) { setBest('math', sc); setVal(stage, 'ma_best', sc); }
+            expr.textContent = `${sc} 分`;
+            startBtn.disabled = false; startBtn.textContent = '再来 ▶';
+          }
+        }, 1000);
+      };
+      return { onHide: stop };
+    }
+  });
+
+  // 13. Tap shrinking dot
+  games.push({
+    id: 'tap', emoji: '🎯', tag: 'Aim', title: '准星追击',
+    hint: '点中圆点得 1 分，每点中一次它会变小变快。20 秒。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 't_s'), stat('剩余', '20', 't_t'), stat('最高', String(getBest('tap') || '--'), 't_best')));
+      const arena = el('div', { class: 'arena' });
+      stage.appendChild(arena);
+      let running = false, sc = 0, tl = 20, size = 70, dot = null, moveT = null, tickT = null;
+      const overlay = (msg, btn, cb) => {
+        arena.innerHTML = '';
+        const o = el('div', { style: { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '12px', pointerEvents: 'none' } });
+        if (msg) o.appendChild(el('div', { style: { fontSize: '20px', fontWeight: '800' } }, msg));
+        o.appendChild(el('button', { class: 'btn', style: { pointerEvents: 'auto' }, onclick: cb }, btn));
+        arena.appendChild(o);
+      };
+      const move = () => {
+        if (!running || !dot) return;
+        const padPx = size / 2 + 4;
+        const x = rand(padPx, arena.clientWidth - padPx);
+        const y = rand(padPx, arena.clientHeight - padPx);
+        dot.style.width = size + 'px'; dot.style.height = size + 'px';
+        dot.style.left = x + 'px'; dot.style.top = y + 'px';
+      };
+      const reset = () => { running = false; clearInterval(moveT); clearInterval(tickT); sc = 0; tl = 20; size = 70; setVal(stage, 't_s', 0); setVal(stage, 't_t', 20); overlay('点开始', '开始 ▶', start); };
+      const start = () => {
+        running = true; sc = 0; tl = 20; size = 70;
+        setVal(stage, 't_s', 0); setVal(stage, 't_t', 20);
+        arena.innerHTML = '';
+        dot = el('div', { class: 'bubble', style: { background: 'radial-gradient(circle at 30% 30%, #fff, #f59e0b)' } });
+        dot.addEventListener('pointerdown', (e) => { e.stopPropagation(); sc++; setVal(stage, 't_s', sc); size = Math.max(22, size * 0.94); move(); });
+        arena.appendChild(dot);
+        move();
+        let interval = 900;
+        const loop = () => { if (!running) return; move(); interval = Math.max(360, interval * 0.95); moveT = setTimeout(loop, interval); };
+        loop();
+        tickT = setInterval(() => {
+          tl--; setVal(stage, 't_t', tl);
+          if (tl <= 0) {
+            running = false; clearInterval(moveT); clearInterval(tickT);
+            const b = getBest('tap'); if (sc > b) { setBest('tap', sc); setVal(stage, 't_best', sc); }
+            overlay(`${sc} 分`, '再来', start);
+          }
+        }, 1000);
+      };
+      reset();
+      return { onHide: reset };
+    }
+  });
+
+  // 14. Color match
+  games.push({
+    id: 'colormatch', emoji: '🎨', tag: 'Color', title: '配色专家',
+    hint: '从 6 个色块里挑出和上方完全一样的那个。8 关挑战。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('关卡', '1/8', 'c_lv'), stat('用时', '0.0', 'c_t'), stat('最快', getBest('colormatch') ? (getBest('colormatch')/1000).toFixed(1) + 's' : '--', 'c_best')));
+      const target = el('div', { class: 'target-swatch' });
+      const row = el('div', { class: 'swatch-row' });
+      stage.appendChild(target);
+      stage.appendChild(row);
+      const restartBtn = el('button', { class: 'btn ghost', onclick: () => start() }, '重开');
+      stage.appendChild(restartBtn);
+      let level = 1, t0 = 0, timer = null;
+      const start = () => {
+        level = 1; t0 = performance.now();
+        clearInterval(timer);
+        timer = setInterval(() => setVal(stage, 'c_t', ((performance.now() - t0)/1000).toFixed(1)), 100);
+        render();
+      };
+      const render = () => {
+        setVal(stage, 'c_lv', `${level}/8`);
+        const h = randint(0, 359), s = randint(50, 90), l = randint(40, 65);
+        const hex = `hsl(${h} ${s}% ${l}%)`;
+        target.style.background = hex;
+        const diff = Math.max(3, 18 - level * 1.5);
+        const correctIdx = randint(0, 5);
+        row.innerHTML = '';
+        for (let i = 0; i < 6; i++) {
+          let bg;
+          if (i === correctIdx) bg = hex;
+          else {
+            const dh = (Math.random() < 0.5 ? -1 : 1) * randint(diff, diff + 6);
+            const dl = (Math.random() < 0.5 ? -1 : 1) * randint(diff, diff + 4);
+            bg = `hsl(${(h+dh+360)%360} ${s}% ${clamp(l+dl, 20, 80)}%)`;
+          }
+          const sw = el('div', { class: 'swatch', style: { background: bg } });
+          sw.onclick = () => {
+            if (i === correctIdx) {
+              level++;
+              if (level > 8) {
+                clearInterval(timer); timer = null;
+                const ms = Math.round(performance.now() - t0);
+                const b = getBest('colormatch');
+                if (!b || ms < b) { setBest('colormatch', ms); setVal(stage, 'c_best', (ms/1000).toFixed(1) + 's'); }
+                target.style.background = '#fff';
+                row.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:20px; font-size:22px; font-weight:800;">完成 ${(ms/1000).toFixed(1)}s</div>`;
+              } else render();
+            } else {
+              sw.classList.add('bad'); setTimeout(() => sw.classList.remove('bad'), 250);
+            }
+          };
+          row.appendChild(sw);
+        }
+      };
+      start();
+      return { onHide: () => { clearInterval(timer); timer = null; } };
+    }
+  });
+
+  // 15. RPS
+  games.push({
+    id: 'rps', emoji: '✊', tag: 'RPS', title: '剪刀石头布',
+    hint: '5 局 3 胜，看你能不能赢电脑。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('你', '0', 'r_you'), stat('电脑', '0', 'r_cpu'), stat('胜场', String(getBest('rps')), 'r_best')));
+      const display = el('div', { class: 'word', style: { fontSize: 'clamp(40px,12vw,80px)' } }, '✊ vs ✊');
+      const status = el('div', { style: { fontSize: '16px', minHeight: '24px', opacity: 0.9 } }, '出招吧');
+      stage.appendChild(display);
+      stage.appendChild(status);
+      const choices = [['rock','✊'],['paper','✋'],['scissors','✌️']];
+      const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+      let you = 0, cpu = 0, total = 0;
+      const restart = () => { you = 0; cpu = 0; total = 0; setVal(stage, 'r_you', 0); setVal(stage, 'r_cpu', 0); display.textContent = '✊ vs ✊'; status.textContent = '出招吧'; };
+      const play = (yourC) => {
+        if (total >= 5) return;
+        const cpuC = pick(choices);
+        const youE = choices.find(c => c[0] === yourC)[1];
+        display.textContent = `${youE} vs ${cpuC[1]}`;
+        if (yourC === cpuC[0]) status.textContent = '平';
+        else if (beats[yourC] === cpuC[0]) { you++; setVal(stage, 'r_you', you); status.textContent = '你赢这局'; }
+        else { cpu++; setVal(stage, 'r_cpu', cpu); status.textContent = '电脑赢这局'; }
+        total++;
+        if (you === 3 || cpu === 3 || total === 5) {
+          if (you > cpu) { status.textContent = '🏆 总胜！'; const b = getBest('rps'); setBest('rps', b + 1); setVal(stage, 'r_best', b + 1); }
+          else if (you < cpu) status.textContent = '💀 总败';
+          else status.textContent = '🤝 平局';
+          setTimeout(restart, 1800);
+        }
+      };
+      const row = el('div', { class: 'rps-buttons' });
+      choices.forEach(([id, e]) => row.appendChild(el('button', { class: 'rps-btn', onclick: () => play(id) }, e)));
+      stage.appendChild(row);
+      return { onHide: restart };
+    }
+  });
+
+  // 16. Odd emoji
+  games.push({
+    id: 'oddemoji', emoji: '🌟', tag: 'Find', title: '找异类',
+    hint: '一堆相同 emoji 里有 1 个不一样，越来越像。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('关卡', '1', 'oe_lv'), stat('最高', String(getBest('oddemoji')), 'oe_best')));
+      const grid = el('div', { class: 'grid5' });
+      stage.appendChild(grid);
+      stage.appendChild(el('button', { class: 'btn ghost', onclick: () => { level = 1; render(); } }, '重开'));
+      let level = 1;
+      const pairs = [['😀','😄'],['🟦','🟪'],['🐶','🐺'],['🍎','🍅'],['⭐','✨'],['🌙','🌚'],['🟢','🟩'],['🐱','🐯']];
+      const render = () => {
+        setVal(stage, 'oe_lv', level);
+        grid.innerHTML = '';
+        const [a, b] = pick(pairs);
+        const total = 25, oddIdx = randint(0, total - 1);
+        const fontSize = Math.max(16, 36 - level * 1.5);
+        for (let i = 0; i < total; i++) {
+          const c = el('div', { class: 'cell', style: { fontSize: fontSize + 'px', background: 'rgba(255,255,255,0.92)', aspectRatio: '1' } }, i === oddIdx ? b : a);
+          c.onclick = () => {
+            if (i === oddIdx) {
+              level++; const bv = getBest('oddemoji'); if (level - 1 > bv) { setBest('oddemoji', level - 1); setVal(stage, 'oe_best', level - 1); }
+              render();
+            } else { c.classList.add('bad'); setTimeout(() => { c.classList.remove('bad'); level = 1; render(); }, 320); }
+          };
+          grid.appendChild(c);
+        }
+      };
+      render();
+      return {};
+    }
+  });
+
+  // 17. Traffic light
+  games.push({
+    id: 'light', emoji: '🚦', tag: 'Light', title: '红绿灯',
+    hint: '绿灯立刻点 +1，黄灯不点不扣，红灯绝对别点。30 秒。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '0', 'l_s'), stat('剩余', '30', 'l_t'), stat('最高', String(getBest('light') || '--'), 'l_best')));
+      const light = el('div', { class: 'light off' }, '点开始');
+      stage.appendChild(light);
+      let state = 'off', sc = 0, tl = 30, running = false, lightT = null, tickT = null, canScore = false;
+      const showLight = () => {
+        if (!running) return;
+        const r = Math.random();
+        const next = r < 0.5 ? 'green' : r < 0.8 ? 'red' : 'yellow';
+        state = next; canScore = next === 'green';
+        light.className = 'light ' + next;
+        light.textContent = { green: '点!', red: '别点!', yellow: '等' }[next];
+        const dur = next === 'green' ? rand(700, 1300) : rand(800, 1500);
+        lightT = setTimeout(() => {
+          state = 'off'; canScore = false;
+          light.className = 'light off'; light.textContent = '...';
+          setTimeout(showLight, rand(300, 700));
+        }, dur);
+      };
+      const tap = () => {
+        if (!running) {
+          running = true; sc = 0; tl = 30; setVal(stage, 'l_s', 0); setVal(stage, 'l_t', 30);
+          tickT = setInterval(() => {
+            tl--; setVal(stage, 'l_t', tl);
+            if (tl <= 0) {
+              running = false; clearInterval(tickT); clearTimeout(lightT);
+              const b = getBest('light'); if (sc > b) { setBest('light', sc); setVal(stage, 'l_best', sc); }
+              light.className = 'light off'; light.textContent = sc + ' 分';
+            }
+          }, 1000);
+          showLight();
+          return;
+        }
+        if (state === 'green' && canScore) { sc++; setVal(stage, 'l_s', sc); canScore = false; }
+        else if (state === 'red') { sc = Math.max(0, sc - 2); setVal(stage, 'l_s', sc); stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 280); }
+      };
+      light.onclick = tap;
+      return { onHide: () => { running = false; clearTimeout(lightT); clearInterval(tickT); state = 'off'; light.className = 'light off'; light.textContent = '点开始'; sc = 0; tl = 30; setVal(stage, 'l_s', 0); setVal(stage, 'l_t', 30); } };
+    }
+  });
+
+  // 18. Slot machine
+  games.push({
+    id: 'slot', emoji: '🎰', tag: 'Spin', title: '老虎机',
+    hint: '点开始转，三个一样有奖，看运气！',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('分数', '100', 'sl_s'), stat('总盈亏', '0', 'sl_p'), stat('最高', String(getBest('slot') || 100), 'sl_best')));
+      const reels = el('div', { class: 'reels' });
+      const r1 = el('div', { class: 'reel' }, '🍒');
+      const r2 = el('div', { class: 'reel' }, '🍋');
+      const r3 = el('div', { class: 'reel' }, '🔔');
+      reels.appendChild(r1); reels.appendChild(r2); reels.appendChild(r3);
+      stage.appendChild(reels);
+      const status = el('div', { style: { fontSize: '15px', opacity: 0.9, minHeight: '22px' } }, '每转一次扣 10');
+      stage.appendChild(status);
+      const symbols = ['🍒','🍋','🔔','⭐','💎','7️⃣'];
+      let coins = 100, profit = 0, spinning = false;
+      const updateBest = () => { const b = getBest('slot'); if (coins > b) { setBest('slot', coins); setVal(stage, 'sl_best', coins); } };
+      const spin = () => {
+        if (spinning) return;
+        if (coins < 10) { status.textContent = '没分了，点重置'; return; }
+        coins -= 10; profit -= 10; setVal(stage, 'sl_s', coins); setVal(stage, 'sl_p', profit);
+        spinning = true; status.textContent = '转转转…';
+        let n = 0;
+        const tick = setInterval(() => {
+          r1.textContent = pick(symbols); r2.textContent = pick(symbols); r3.textContent = pick(symbols);
+          n++;
+          if (n > 10) {
+            clearInterval(tick); spinning = false;
+            const a = pick(symbols), b = pick(symbols), c = pick(symbols);
+            r1.textContent = a; r2.textContent = b; r3.textContent = c;
+            let win = 0;
+            if (a === b && b === c) {
+              win = a === '7️⃣' ? 200 : a === '💎' ? 100 : a === '⭐' ? 60 : 30;
+              status.textContent = `🎉 中奖 +${win}`;
+            } else if (a === b || b === c || a === c) {
+              win = 5; status.textContent = `小奖 +${win}`;
+            } else status.textContent = '没中';
+            coins += win; profit += win; setVal(stage, 'sl_s', coins); setVal(stage, 'sl_p', profit);
+            updateBest();
+          }
+        }, 70);
+      };
+      const row = el('div', { style: { display: 'flex', gap: '10px' } });
+      row.appendChild(el('button', { class: 'btn', onclick: spin }, '转 ▶ (-10)'));
+      row.appendChild(el('button', { class: 'btn ghost', onclick: () => { coins = 100; profit = 0; setVal(stage, 'sl_s', 100); setVal(stage, 'sl_p', 0); status.textContent = '重置完成'; } }, '重置'));
+      stage.appendChild(row);
+      return {};
+    }
+  });
+
+  // 19. Simon (color sequence)
+  games.push({
+    id: 'simon', emoji: '🎼', tag: 'Memory', title: '颜色复述',
+    hint: '按出现的颜色顺序点回去，每对一次序列就 +1。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('回合', '0', 'si_r'), stat('最高', String(getBest('simon')), 'si_best')));
+      const status = el('div', { style: { fontSize: '15px', opacity: 0.9, minHeight: '22px' } }, '点开始');
+      stage.appendChild(status);
+      const pad = el('div', { class: 'simon-pad' });
+      const colors = ['#22c55e','#ef4444','#3b82f6','#eab308'];
+      const btns = colors.map((c, i) => {
+        const b = el('button', { class: 'simon-btn', style: { background: c }, 'data-i': i });
+        return b;
+      });
+      btns.forEach(b => pad.appendChild(b));
+      stage.appendChild(pad);
+      const startBtn = el('button', { class: 'btn' }, '开始 ▶');
+      stage.appendChild(startBtn);
+      let seq = [], pos = 0, accept = false, round = 0;
+      const playSeq = () => {
+        accept = false; pos = 0; status.textContent = '看好顺序';
+        let i = 0;
+        const tick = setInterval(() => {
+          if (i >= seq.length) { clearInterval(tick); accept = true; status.textContent = '换你了'; return; }
+          const b = btns[seq[i]]; b.classList.add('flash');
+          setTimeout(() => b.classList.remove('flash'), 320);
+          i++;
+        }, 500);
+      };
+      btns.forEach((b, i) => {
+        b.onclick = () => {
+          if (!accept) return;
+          b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 200);
+          if (seq[pos] === i) {
+            pos++;
+            if (pos === seq.length) {
+              accept = false; round++; setVal(stage, 'si_r', round);
+              const bv = getBest('simon'); if (round > bv) { setBest('simon', round); setVal(stage, 'si_best', round); }
+              status.textContent = '✓ 进入下一关'; seq.push(randint(0, 3));
+              setTimeout(playSeq, 700);
+            }
+          } else {
+            accept = false; status.textContent = '✗ 错了，重来吧';
+            stage.classList.add('flash-bad'); setTimeout(() => stage.classList.remove('flash-bad'), 280);
+            seq = []; round = 0; setVal(stage, 'si_r', 0);
+            startBtn.disabled = false; startBtn.textContent = '开始 ▶';
+          }
+        };
+      });
+      startBtn.onclick = () => {
+        seq = [randint(0,3)]; round = 0; setVal(stage, 'si_r', 0);
+        startBtn.disabled = true; startBtn.textContent = '进行中…';
+        setTimeout(playSeq, 400);
+      };
+      return { onHide: () => { seq = []; pos = 0; accept = false; round = 0; setVal(stage, 'si_r', 0); status.textContent = '点开始'; startBtn.disabled = false; startBtn.textContent = '开始 ▶'; } };
+    }
+  });
+
+  // 20. Beat tap
+  games.push({
+    id: 'beat', emoji: '🎵', tag: 'Beat', title: '节拍精准',
+    hint: '圆圈每秒涨一次，圆最大的瞬间点击。20 秒。',
+    init(stage) {
+      stage.appendChild(el('div', { class: 'hud' }, stat('完美', '0', 'be_s'), stat('剩余', '20', 'be_t'), stat('最高', String(getBest('beat') || '--'), 'be_best')));
+      const circle = el('div', { class: 'beat-circle' }, '点开始');
+      stage.appendChild(circle);
+      const BPM = 80; const beat = 60000 / BPM; // 750ms
+      let running = false, sc = 0, tl = 20, lastBeat = 0, beatT = null, tickT = null, canHit = false;
+      const pulse = () => {
+        if (!running) return;
+        circle.classList.remove('hit', 'miss');
+        circle.classList.add('peak');
+        canHit = true; lastBeat = performance.now();
+        setTimeout(() => { circle.classList.remove('peak'); canHit = false; }, 240);
+        beatT = setTimeout(pulse, beat);
+      };
+      const tap = () => {
+        if (!running) {
+          running = true; sc = 0; tl = 20; setVal(stage, 'be_s', 0); setVal(stage, 'be_t', 20);
+          circle.textContent = '';
+          tickT = setInterval(() => {
+            tl--; setVal(stage, 'be_t', tl);
+            if (tl <= 0) {
+              running = false; clearTimeout(beatT); clearInterval(tickT);
+              const b = getBest('beat'); if (sc > b) { setBest('beat', sc); setVal(stage, 'be_best', sc); }
+              circle.textContent = sc + ' 分';
+              circle.classList.remove('peak', 'hit', 'miss');
+            }
+          }, 1000);
+          pulse();
+          return;
+        }
+        const dt = Math.abs(performance.now() - lastBeat);
+        if (canHit && dt < 200) {
+          sc++; setVal(stage, 'be_s', sc);
+          circle.classList.add('hit'); setTimeout(() => circle.classList.remove('hit'), 200);
+          canHit = false;
+        } else {
+          circle.classList.add('miss'); setTimeout(() => circle.classList.remove('miss'), 200);
+        }
+      };
+      circle.onclick = tap;
+      return { onHide: () => { running = false; clearTimeout(beatT); clearInterval(tickT); circle.classList.remove('peak', 'hit', 'miss'); circle.textContent = '点开始'; sc = 0; tl = 20; setVal(stage, 'be_s', 0); setVal(stage, 'be_t', 20); } };
+    }
+  });
+
+  // ============================================================
+  // Build feed
+  // ============================================================
+  const feed = document.getElementById('feed');
+  const order = shuffle(games);
+  const totalCount = order.length;
+
+  const buildScreen = (game, idx) => {
+    const hue = (idx * 360 / totalCount) % 360;
+    const bg = `linear-gradient(160deg, hsl(${hue} 30% 12%) 0%, hsl(${hue} 60% 26%) 50%, hsl(${hue} 75% 50%) 100%)`;
+    const sec = el('section', { class: 'screen', 'data-id': game.id, style: { background: bg } });
+    sec.appendChild(el('div', { class: 'header' },
+      el('span', { class: 'badge' }, `${game.emoji} ${String(idx + 1).padStart(2, '0')} / ${game.tag}`),
+      el('h1', {}, game.title),
+      el('p', {}, game.hint)
+    ));
+    const stage = el('div', { class: 'stage' });
+    sec.appendChild(stage);
+    sec.appendChild(el('div', { class: 'footer' },
+      el('div', { class: 'scroll-hint' }, el('span', {}, idx === totalCount - 1 ? '到底了 ↻' : '上滑下一个'), el('span', { class: 'arrow' }, '↑'))
+    ));
+    sec._lifecycle = game.init(stage);
+    return sec;
+  };
+
+  order.forEach((g, i) => feed.appendChild(buildScreen(g, i)));
+
+  // End screen
+  const endSec = el('section', { class: 'screen end', style: { background: 'linear-gradient(160deg, #0f172a, #312e81)' } });
+  endSec.appendChild(el('div', { class: 'header' }));
+  const endStage = el('div', { class: 'stage' });
+  endStage.appendChild(el('h2', {}, '🎉 全部玩完啦'));
+  endStage.appendChild(el('p', {}, '上滑或点下面再来一轮，会重新洗牌。'));
+  endStage.appendChild(el('button', { class: 'btn', onclick: () => location.reload() }, '再来一轮 ↻'));
+  endSec.appendChild(endStage);
+  endSec.appendChild(el('div', { class: 'footer' }));
+  feed.appendChild(endSec);
+
+  const screens = [...feed.querySelectorAll('.screen')];
+
+  // ============================================================
+  // Random initial position (jump to a random game on load)
+  // ============================================================
+  const startIdx = randint(0, order.length - 1);
+  feed.scrollTo({ top: startIdx * feed.clientHeight, behavior: 'instant' });
+
+  // ============================================================
+  // Lifecycle observer (pause/reset off-screen games)
+  // ============================================================
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      const lc = e.target._lifecycle;
+      if (!lc) return;
+      if (e.intersectionRatio > 0.6) lc.onShow && lc.onShow();
+      else lc.onHide && lc.onHide();
     });
   }, { root: feed, threshold: [0, 0.6, 1] });
-  screens.forEach(s => intersectObserver.observe(s));
-
-  const active = {};
+  screens.forEach(s => io.observe(s));
 
   // ============================================================
-  // Game 1: Reaction Time
+  // Navigation: wheel + keys
   // ============================================================
-  (() => {
-    const pad = document.getElementById('reactionPad');
-    let state = 'idle'; // idle | waiting | go | result
-    let waitTimer = null;
-    let startTs = 0;
-    let best = +localStorage.getItem('mg_reaction_best') || 0;
-
-    const setIdle = () => {
-      state = 'idle';
-      pad.className = 'reaction-pad';
-      pad.innerHTML = `<div class="big">点这里开始</div><div class="small">屏幕变绿就立刻点 ${best ? '· 最佳 ' + best + 'ms' : ''}</div>`;
-    };
-    const setWaiting = () => {
-      state = 'waiting';
-      pad.className = 'reaction-pad waiting';
-      pad.innerHTML = `<div class="big">等绿色…</div><div class="small">不要抢跑</div>`;
-      const delay = 900 + Math.random() * 2400;
-      waitTimer = setTimeout(() => {
-        if (state !== 'waiting') return;
-        state = 'go';
-        pad.className = 'reaction-pad go';
-        pad.innerHTML = `<div class="big">点！</div>`;
-        startTs = performance.now();
-      }, delay);
-    };
-    const setResult = (ms, foul) => {
-      state = 'result';
-      clearTimeout(waitTimer); waitTimer = null;
-      pad.className = 'reaction-pad result';
-      if (foul) {
-        pad.innerHTML = `<div class="big" style="color:#ef4444">抢跑了！</div><div class="small">点击再来一次</div>`;
-      } else {
-        if (!best || ms < best) { best = ms; localStorage.setItem('mg_reaction_best', best); }
-        pad.innerHTML = `<div class="ms">${ms}<span style="font-size:20px; opacity:0.6;"> ms</span></div><div class="small">最佳 ${best} ms · 点击再来</div>`;
-      }
-    };
-
-    pad.addEventListener('click', () => {
-      if (state === 'idle' || state === 'result') return setWaiting();
-      if (state === 'waiting') return setResult(0, true);
-      if (state === 'go') {
-        const ms = Math.round(performance.now() - startTs);
-        return setResult(ms, false);
-      }
-    });
-
-    setIdle();
-    active.reaction = {
-      onHide: () => { clearTimeout(waitTimer); waitTimer = null; setIdle(); }
-    };
-  })();
-
-  // ============================================================
-  // Game 2: Bubble Pop
-  // ============================================================
-  (() => {
-    const arena = document.getElementById('bubbleArena');
-    const scoreEl = document.getElementById('bubbleScore');
-    const timeEl = document.getElementById('bubbleTime');
-    const startBtn = document.getElementById('bubbleStart');
-    let running = false;
-    let score = 0, timeLeft = 15;
-    let spawnTimer = null, tickTimer = null;
-
-    const reset = (showStart = true) => {
-      running = false;
-      clearInterval(spawnTimer); clearInterval(tickTimer);
-      spawnTimer = tickTimer = null;
-      score = 0; timeLeft = 15;
-      scoreEl.textContent = '0'; timeEl.textContent = '15';
-      arena.innerHTML = '';
-      if (showStart) {
-        const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;';
-        overlay.innerHTML = `<div style="font-size:18px; font-weight:700; opacity:0.8;">${score === 0 ? '点下方按钮开始' : '本局得分 ' + score}</div>`;
-        const btn = document.createElement('button');
-        btn.className = 'btn'; btn.style.pointerEvents = 'auto';
-        btn.textContent = '开始 ▶';
-        btn.addEventListener('click', start);
-        overlay.appendChild(btn);
-        arena.appendChild(overlay);
-      }
-    };
-
-    const showEnd = (final) => {
-      running = false;
-      clearInterval(spawnTimer); clearInterval(tickTimer);
-      arena.innerHTML = '';
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; pointer-events:none;';
-      overlay.innerHTML = `<div style="font-size:36px; font-weight:900;">${final}</div><div style="opacity:0.8;">分</div>`;
-      const btn = document.createElement('button');
-      btn.className = 'btn'; btn.style.pointerEvents = 'auto';
-      btn.textContent = '再来一局';
-      btn.addEventListener('click', start);
-      overlay.appendChild(btn);
-      arena.appendChild(overlay);
-    };
-
-    const spawn = () => {
-      const size = 50 + Math.random() * 36;
-      const padPx = size / 2 + 8;
-      const x = padPx + Math.random() * (arena.clientWidth - padPx * 2);
-      const y = padPx + Math.random() * (arena.clientHeight - padPx * 2);
-      const b = document.createElement('div');
-      b.className = 'bubble';
-      const hue = 150 + Math.random() * 80;
-      b.style.cssText = `width:${size}px; height:${size}px; left:${x}px; top:${y}px; background:radial-gradient(circle at 30% 30%, rgba(255,255,255,0.95), hsl(${hue} 80% 55% / 0.9));`;
-      const lifespan = 1100 + Math.random() * 900;
-      const removeTimer = setTimeout(() => b.remove(), lifespan);
-      b.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        if (b.classList.contains('popped')) return;
-        b.classList.add('popped');
-        clearTimeout(removeTimer);
-        score += 1; scoreEl.textContent = score;
-        setTimeout(() => b.remove(), 240);
-      });
-      arena.appendChild(b);
-    };
-
-    const start = () => {
-      reset(false);
-      running = true;
-      score = 0; timeLeft = 15;
-      scoreEl.textContent = '0'; timeEl.textContent = '15';
-      let interval = 700;
-      const doSpawn = () => {
-        if (!running) return;
-        spawn();
-        interval = Math.max(220, interval * 0.95);
-        spawnTimer = setTimeout(doSpawn, interval);
-      };
-      doSpawn();
-      tickTimer = setInterval(() => {
-        timeLeft -= 1;
-        timeEl.textContent = timeLeft;
-        if (timeLeft <= 0) {
-          showEnd(score);
-        }
-      }, 1000);
-    };
-
-    startBtn.addEventListener('click', start);
-    active.bubble = {
-      onHide: () => reset(true)
-    };
-  })();
-
-  // ============================================================
-  // Game 3: Spot Different
-  // ============================================================
-  (() => {
-    const grid = document.getElementById('spotGrid');
-    const levelEl = document.getElementById('spotLevel');
-    const bestEl = document.getElementById('spotBest');
-    const resetBtn = document.getElementById('spotReset');
-    let level = 1;
-    let best = +localStorage.getItem('mg_spot_best') || 0;
-    bestEl.textContent = best;
-
-    const palette = [
-      [340, 80, 60], [200, 80, 60], [120, 70, 55],
-      [40, 90, 60], [280, 70, 60], [20, 85, 60]
-    ];
-
-    const render = () => {
-      levelEl.textContent = level;
-      grid.innerHTML = '';
-      const base = palette[Math.floor(Math.random() * palette.length)];
-      // diff shrinks with level
-      const diff = Math.max(4, 26 - level * 1.4);
-      const oddIdx = Math.floor(Math.random() * 9);
-      for (let i = 0; i < 9; i++) {
-        const cell = document.createElement('div');
-        cell.className = 'spot-cell';
-        const isOdd = i === oddIdx;
-        const l = base[2] + (isOdd ? diff * (Math.random() < 0.5 ? -1 : 1) : 0);
-        cell.style.background = `hsl(${base[0]} ${base[1]}% ${l}%)`;
-        cell.addEventListener('click', () => {
-          if (isOdd) {
-            level += 1;
-            if (level - 1 > best) { best = level - 1; localStorage.setItem('mg_spot_best', best); bestEl.textContent = best; }
-            render();
-          } else {
-            cell.classList.add('spot-flash');
-            setTimeout(() => cell.classList.remove('spot-flash'), 400);
-            level = 1;
-            setTimeout(render, 400);
-          }
-        });
-        grid.appendChild(cell);
-      }
-    };
-    resetBtn.addEventListener('click', () => { level = 1; render(); });
-    render();
-    active.spot = {};
-  })();
-
-  // ============================================================
-  // Game 4: Number Order
-  // ============================================================
-  (() => {
-    const grid = document.getElementById('numGrid');
-    const nextEl = document.getElementById('numNext');
-    const timeEl = document.getElementById('numTime');
-    const bestEl = document.getElementById('numBest');
-    const resetBtn = document.getElementById('numReset');
-    const N = 12;
-    let next = 1;
-    let startTs = 0;
-    let timer = null;
-    let best = +localStorage.getItem('mg_num_best') || 0;
-    if (best) bestEl.textContent = best.toFixed(2);
-
-    const shuffle = (arr) => {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
-    };
-
-    const tick = () => {
-      const elapsed = (performance.now() - startTs) / 1000;
-      timeEl.textContent = elapsed.toFixed(2);
-    };
-
-    const render = () => {
-      next = 1; startTs = 0;
-      clearInterval(timer); timer = null;
-      timeEl.textContent = '0.00';
-      nextEl.textContent = '1';
-      grid.innerHTML = '';
-      const nums = shuffle([...Array(N).keys()].map(i => i + 1));
-      nums.forEach(n => {
-        const cell = document.createElement('div');
-        cell.className = 'num-cell';
-        cell.textContent = n;
-        cell.dataset.n = n;
-        cell.addEventListener('click', () => {
-          if (cell.classList.contains('done')) return;
-          if (+cell.dataset.n !== next) {
-            cell.classList.add('bad');
-            setTimeout(() => cell.classList.remove('bad'), 260);
-            return;
-          }
-          if (next === 1) {
-            startTs = performance.now();
-            timer = setInterval(tick, 50);
-          }
-          cell.classList.add('done');
-          next += 1;
-          nextEl.textContent = Math.min(next, N);
-          if (next > N) {
-            clearInterval(timer); timer = null;
-            const elapsed = (performance.now() - startTs) / 1000;
-            timeEl.textContent = elapsed.toFixed(2);
-            if (!best || elapsed < best) {
-              best = elapsed;
-              localStorage.setItem('mg_num_best', best);
-              bestEl.textContent = best.toFixed(2);
-            }
-            nextEl.innerHTML = '✓';
-          }
-        });
-        grid.appendChild(cell);
-      });
-    };
-
-    resetBtn.addEventListener('click', render);
-    render();
-    active.number = {
-      onHide: () => { clearInterval(timer); timer = null; }
-    };
-  })();
-
-  // ============================================================
-  // Game 5: Color Trap (Stroop)
-  // ============================================================
-  (() => {
-    const wordEl = document.getElementById('trapWord');
-    const yesBtn = document.getElementById('trapYes');
-    const noBtn = document.getElementById('trapNo');
-    const startBtn = document.getElementById('trapStart');
-    const scoreEl = document.getElementById('trapScore');
-    const timeEl = document.getElementById('trapTime');
-    const screen = document.querySelector('.screen-5');
-    const colors = [
-      { name: '红', hex: '#ef4444' },
-      { name: '蓝', hex: '#3b82f6' },
-      { name: '绿', hex: '#22c55e' },
-      { name: '黄', hex: '#eab308' },
-      { name: '紫', hex: '#a855f7' }
-    ];
-    let running = false;
-    let score = 0, timeLeft = 30;
-    let currentMatch = false;
-    let timer = null;
-
-    const next = () => {
-      const w = colors[Math.floor(Math.random() * colors.length)];
-      const c = colors[Math.floor(Math.random() * colors.length)];
-      currentMatch = w.name === c.name;
-      // bias: ~40% match, ~60% mismatch for variety
-      if (Math.random() < 0.4 && !currentMatch) {
-        wordEl.textContent = w.name;
-        wordEl.style.color = w.hex;
-        currentMatch = true;
-      } else {
-        wordEl.textContent = w.name;
-        wordEl.style.color = c.hex;
-        currentMatch = w.name === c.name;
-      }
-    };
-
-    const answer = (yes) => {
-      if (!running) return;
-      if (yes === currentMatch) {
-        score += 1;
-        scoreEl.textContent = score;
-        next();
-      } else {
-        score = Math.max(0, score - 1);
-        scoreEl.textContent = score;
-        screen.classList.add('trap-flash');
-        setTimeout(() => screen.classList.remove('trap-flash'), 300);
-        next();
-      }
-    };
-
-    const start = () => {
-      stop();
-      running = true;
-      score = 0; timeLeft = 30;
-      scoreEl.textContent = '0'; timeEl.textContent = '30';
-      startBtn.textContent = '进行中…';
-      startBtn.disabled = true;
-      next();
-      timer = setInterval(() => {
-        timeLeft -= 1;
-        timeEl.textContent = timeLeft;
-        if (timeLeft <= 0) {
-          running = false;
-          clearInterval(timer); timer = null;
-          wordEl.textContent = `${score} 分`;
-          wordEl.style.color = '#fff';
-          startBtn.textContent = '再来一局 ▶';
-          startBtn.disabled = false;
-        }
-      }, 1000);
-    };
-
-    const stop = () => {
-      running = false;
-      clearInterval(timer); timer = null;
-      startBtn.textContent = '开始 ▶';
-      startBtn.disabled = false;
-      wordEl.textContent = '开始';
-      wordEl.style.color = '#fff';
-      score = 0; timeLeft = 30;
-      scoreEl.textContent = '0'; timeEl.textContent = '30';
-    };
-
-    startBtn.addEventListener('click', start);
-    yesBtn.addEventListener('click', () => answer(true));
-    noBtn.addEventListener('click', () => answer(false));
-    active.trap = { onHide: stop };
-  })();
+  const curIdx = () => Math.round(feed.scrollTop / feed.clientHeight);
+  const goTo = (i) => {
+    const target = clamp(i, 0, screens.length - 1);
+    screens[target].scrollIntoView({ behavior: 'smooth' });
+  };
+  let wheelLock = 0;
+  feed.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) < 6) return;
+    const now = Date.now();
+    if (now < wheelLock) { e.preventDefault(); return; }
+    wheelLock = now + 600; e.preventDefault();
+    goTo(curIdx() + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: false });
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowDown','PageDown',' '].includes(e.key)) { e.preventDefault(); goTo(curIdx() + 1); }
+    if (['ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); goTo(curIdx() - 1); }
+  });
 
 })();
 </script>
